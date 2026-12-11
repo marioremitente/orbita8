@@ -1,0 +1,6 @@
+{
+  "name": "Órbita 8",
+  "description": "Prototipo jugable de city builder orbital en cuadrícula 8x8 para móvil vertical, con gestión de transbordadores, recursos y colonos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
