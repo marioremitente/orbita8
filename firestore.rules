@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Valores sincronizados con CONFIG.metaFinal y CONFIG.tiempoMinimoSeg en index.html
+    function metaFinal() {
+      return 100;
+    }
+
+    function tiempoMinimoSeg() {
+      return 800;
+    }
+
+    // Apodo de 3 a 16 caracteres (letras, números y espacios, sin espacios al inicio o final)
+    function isValidApodo(apodo) {
+      return apodo is string
+        && apodo.size() >= 3
+        && apodo.size() <= 16
+        && apodo.matches('^[a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ][a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ ]{1,14}[a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ]$');
+    }
+
+    function isValidUserDoc(data) {
+      return data.keys().hasAll(['apodo', 'fechaCreacion', 'mejorTiempoSeg', 'partida'])
+        && data.keys().hasOnly(['apodo', 'fechaCreacion', 'mejorTiempoSeg', 'partida'])
+        && isValidApodo(data.apodo)
+        && data.fechaCreacion is timestamp
+        && (data.mejorTiempoSeg == null || (data.mejorTiempoSeg is number && data.mejorTiempoSeg >= 0))
+        && (data.partida == null || (data.partida is string && data.partida.size() <= 200000));
+    }
+
+    function isValidRankingDoc(data) {
+      return data.keys().hasAll(['apodo', 'tiempoSeg', 'colonos', 'fecha'])
+        && data.keys().hasOnly(['apodo', 'tiempoSeg', 'colonos', 'fecha'])
+        && isValidApodo(data.apodo)
+        && data.colonos is int
+        && data.colonos == metaFinal()
+        && data.tiempoSeg is number
+        && data.tiempoSeg > tiempoMinimoSeg()
+        && data.fecha == request.time;
+    }
+
+    // Datos privados del jugador: solo lectura y escritura del dueño
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create: if isOwner(uid)
+        && isValidUserDoc(request.resource.data)
+        && request.resource.data.fechaCreacion == request.time;
+      allow update: if isOwner(uid)
+        && isValidUserDoc(request.resource.data)
+        && request.resource.data.fechaCreacion == resource.data.fechaCreacion;
+      allow delete: if isOwner(uid);
+    }
+
+    // Salón de la fama: lectura pública, un solo registro por dueño (sin editar), borrado solo del dueño
+    match /ranking/{uid} {
+      allow read: if true;
+      allow create: if isOwner(uid)
+        && !exists(/databases/$(database)/documents/ranking/$(uid))
+        && isValidRankingDoc(request.resource.data);
+      allow update: if false;
+      allow delete: if isOwner(uid);
+    }
+  }
+}

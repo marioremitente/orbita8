@@ -24,18 +24,15 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Órbita 8" />
     <meta name="application-name" content="Órbita 8" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link
       id="pwa-icon"
       rel="icon"
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='26' fill='%23060b16'/%3E%3Cellipse cx='64' cy='64' rx='46' ry='22' transform='rotate(-22 64 64)' fill='none' stroke='%2338bdf8' stroke-width='5'/%3E%3Cpolygon points='64,34 94,52 64,70 34,52' fill='%231e293b' stroke='%2338bdf8' stroke-width='3'/%3E%3Cpolygon points='64,70 94,52 94,68 64,86' fill='%230f172a' stroke='%2338bdf8' stroke-width='2'/%3E%3Cpolygon points='34,52 64,70 64,86 34,68' fill='%2317233a' stroke='%2338bdf8' stroke-width='2'/%3E%3Ccircle cx='64' cy='52' r='6' fill='%23f59e0b'/%3E%3C/svg%3E"
     />
-    <link id="pwa-apple-icon" rel="apple-touch-icon" href="" />
-    <link
-      id="pwa-manifest"
-      rel="manifest"
-      href="data:application/manifest+json;charset=utf-8,%7B%22id%22%3A%22.%2F%22%2C%22name%22%3A%22%C3%93rbita%208%22%2C%22short_name%22%3A%22%C3%93rbita%208%22%2C%22description%22%3A%22Prototipo%20de%20city%20builder%20orbital%20en%20cuadr%C3%ADcula%208x8%20para%20m%C3%B3vil%20vertical.%22%2C%22start_url%22%3A%22.%2F%22%2C%22scope%22%3A%22.%2F%22%2C%22display%22%3A%22fullscreen%22%2C%22orientation%22%3A%22portrait%22%2C%22theme_color%22%3A%22%23060b16%22%2C%22background_color%22%3A%22%23060b16%22%7D"
-    />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <style>
       /* =========================================================
          ESTILOS BASE — MÓVIL VERTICAL (SIN LIBRERÍAS EXTERNAS)
@@ -223,25 +220,26 @@
       .hud-actions {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 5px;
         flex-shrink: 0;
       }
 
       .icon-btn {
-        min-width: 40px;
-        height: 36px;
-        padding: 0 10px;
+        min-width: 34px;
+        height: 34px;
+        padding: 0 8px;
         border-radius: 8px;
         border: 1px solid var(--border-hairline);
         background-color: var(--bg-surface);
         color: var(--text-primary);
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 600;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        transition: background-color 140ms ease, transform 100ms ease;
+        transition: background-color 140ms ease, border-color 140ms ease,
+          color 140ms ease, transform 100ms ease;
       }
 
       .icon-btn:active {
@@ -251,6 +249,12 @@
       .icon-btn.active {
         border-color: var(--accent-cyan);
         color: var(--accent-cyan);
+      }
+
+      .icon-btn.paused {
+        border-color: var(--accent-amber);
+        background-color: rgba(245, 158, 11, 0.16);
+        color: #fcd34d;
       }
 
       /* Rejilla de 4 recursos principales */
@@ -378,6 +382,47 @@
         font-weight: 700;
       }
 
+      .materials-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .cloud-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 1px 6px;
+        border-radius: 6px;
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-surface);
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        white-space: nowrap;
+      }
+
+      .cloud-badge.ok {
+        border-color: rgba(16, 185, 129, 0.42);
+        color: #6ee7b7;
+      }
+
+      .cloud-badge.syncing {
+        border-color: rgba(0, 212, 255, 0.5);
+        color: var(--accent-cyan);
+      }
+
+      .cloud-badge.offline,
+      .cloud-badge.pending {
+        border-color: rgba(245, 158, 11, 0.5);
+        color: #fcd34d;
+      }
+
+      .cloud-badge.error {
+        border-color: rgba(239, 68, 68, 0.55);
+        color: #fca5a5;
+      }
+
       .cycle-indicator {
         display: flex;
         align-items: center;
@@ -490,7 +535,7 @@
         opacity: 0;
         transform: translateY(-8px);
         transition: opacity 180ms ease, transform 180ms ease;
-        z-index: 15;
+        z-index: 70;
       }
 
       #toast-banner.visible {
@@ -538,6 +583,32 @@
 
       #shuttle-countdown-alert.visible {
         opacity: 1;
+      }
+
+      #pause-stage-banner {
+        position: absolute;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-6px);
+        padding: 7px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--accent-amber);
+        background-color: rgba(15, 23, 42, 0.92);
+        color: #fde68a;
+        font-size: 12.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 160ms ease, transform 160ms ease;
+        z-index: 20;
+      }
+
+      #pause-stage-banner.visible {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+        pointer-events: auto;
       }
 
       /* =========================================================
@@ -987,7 +1058,8 @@
         display: flex;
         flex-direction: column;
         justify-content: center;
-        padding: 24px 20px;
+        padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));
+        overflow-y: auto;
         z-index: 40;
       }
 
@@ -999,7 +1071,9 @@
         background-color: rgba(15, 23, 42, 0.95);
         border: 1px solid var(--border-strong);
         border-radius: 18px;
-        padding: 22px 18px;
+        padding: 20px 16px;
+        max-height: 100%;
+        overflow-y: auto;
       }
 
       .title-kicker {
@@ -1017,20 +1091,20 @@
       }
 
       .title-desc {
-        margin: 0 0 16px;
-        font-size: 14px;
-        line-height: 1.5;
+        margin: 0 0 14px;
+        font-size: 13.5px;
+        line-height: 1.45;
         color: var(--text-secondary);
       }
 
       .title-rules {
-        margin: 0 0 18px;
+        margin: 0 0 14px;
         padding: 0;
         list-style: none;
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        font-size: 13px;
+        gap: 6px;
+        font-size: 12.5px;
         color: var(--text-primary);
       }
 
@@ -1051,6 +1125,243 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
+      }
+
+      .title-secondary-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .cloud-account-box {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border-hairline);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .cloud-user-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12.5px;
+        color: var(--text-secondary);
+      }
+
+      .cloud-user-name {
+        color: var(--accent-cyan);
+        font-weight: 700;
+      }
+
+      .cloud-account-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .btn-mini {
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+
+      .privacy-note {
+        margin: 0;
+        font-size: 11px;
+        line-height: 1.4;
+        color: var(--text-muted);
+      }
+
+      .legal-links {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        font-size: 11.5px;
+        color: var(--text-muted);
+      }
+
+      .legal-links a {
+        color: var(--accent-cyan);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .text-input {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border-strong);
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+        font-size: 15px;
+        font-weight: 600;
+        outline: none;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+
+      .text-input:focus {
+        border-color: var(--accent-cyan);
+      }
+
+      .form-error-text {
+        min-height: 18px;
+        margin: 6px 0 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #fca5a5;
+      }
+
+      .ranking-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 48dvh;
+        overflow-y: auto;
+        margin-bottom: 12px;
+      }
+
+      .ranking-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 9px 10px;
+        border-radius: 10px;
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-surface);
+        font-size: 13px;
+      }
+
+      .ranking-row.is-me {
+        border-color: rgba(56, 189, 248, 0.6);
+        background-color: rgba(56, 189, 248, 0.1);
+      }
+
+      .ranking-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .ranking-pos {
+        font-weight: 800;
+        color: var(--accent-amber);
+        min-width: 24px;
+      }
+
+      .ranking-apodo {
+        font-weight: 700;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .ranking-right {
+        text-align: right;
+        flex-shrink: 0;
+      }
+
+      .ranking-time {
+        font-weight: 700;
+        color: var(--accent-emerald);
+        display: block;
+      }
+
+      .ranking-meta {
+        font-size: 11px;
+        color: var(--text-secondary);
+      }
+
+      .ranking-empty {
+        padding: 14px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--text-secondary);
+        background-color: var(--bg-surface);
+        border-radius: 10px;
+        border: 1px solid var(--border-hairline);
+      }
+
+      .conflict-cards {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .conflict-card {
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-surface);
+        font-size: 13px;
+      }
+
+      .conflict-card strong {
+        display: block;
+        margin-bottom: 3px;
+        color: var(--text-primary);
+      }
+
+      .conflict-card span {
+        color: var(--text-secondary);
+        font-size: 12px;
+      }
+
+      .conflict-card.recommended {
+        border-color: rgba(16, 185, 129, 0.65);
+        background-color: rgba(16, 185, 129, 0.08);
+      }
+
+      .conflict-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+
+      .conflict-card-head strong {
+        margin-bottom: 0;
+      }
+
+      .conflict-rec-badge {
+        display: none;
+        padding: 2px 7px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #6ee7b7;
+        background-color: rgba(16, 185, 129, 0.16);
+        border: 1px solid rgba(16, 185, 129, 0.5);
+        white-space: nowrap;
+      }
+
+      .conflict-card.recommended .conflict-rec-badge {
+        display: inline-block;
+      }
+
+      .conflict-card-line {
+        display: block;
+        color: var(--text-secondary);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+
+      .conflict-replace-note {
+        margin: 0 0 12px;
+        font-size: 12px;
+        line-height: 1.4;
+        color: var(--accent-amber);
+        text-align: center;
       }
 
       .modal-text {
@@ -1121,6 +1432,19 @@
           </div>
 
           <div class="hud-actions">
+            <button
+              id="btn-pause"
+              class="icon-btn fs-btn"
+              title="Pausar partida"
+              aria-label="Pausar partida"
+              aria-pressed="false"
+              type="button"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="5" width="4" height="14" rx="1"/>
+                <rect x="14" y="5" width="4" height="14" rx="1"/>
+              </svg>
+            </button>
             <button
               id="btn-speed"
               class="icon-btn tabular"
@@ -1223,10 +1547,15 @@
               >Límite aire/comida: <strong id="cap-stock">25</strong></span
             >
           </div>
-          <div class="cycle-indicator tabular">
-            <span>Ciclo</span>
-            <div class="cycle-bar-track">
-              <div id="cycle-bar" class="cycle-bar-fill"></div>
+          <div class="materials-right">
+            <span id="hud-cloud-badge" class="cloud-badge tabular" style="display:none"
+              >Nube ✓</span
+            >
+            <div class="cycle-indicator tabular">
+              <span>Ciclo</span>
+              <div class="cycle-bar-track">
+                <div id="cycle-bar" class="cycle-bar-fill"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -1279,6 +1608,9 @@
             +
           </button>
         </div>
+        <button id="pause-stage-banner" type="button">
+          Juego en pausa · Toca para reanudar
+        </button>
         <div id="toast-banner" role="status" aria-live="polite"></div>
         <div id="shuttle-countdown-alert" class="tabular"></div>
       </main>
@@ -1498,7 +1830,190 @@
             <button id="btn-start-new" class="btn-primary" type="button">
               Comenzar misión
             </button>
+            <div class="title-secondary-row">
+              <button
+                id="btn-google-login"
+                class="btn-secondary"
+                type="button"
+              >
+                Entrar con Google
+              </button>
+              <button
+                id="btn-hall-of-fame"
+                class="btn-secondary"
+                type="button"
+              >
+                Salón de la fama
+              </button>
+            </div>
           </div>
+
+          <div class="cloud-account-box">
+            <div
+              id="cloud-user-panel"
+              style="display: none; flex-direction: column; gap: 8px"
+            >
+              <div class="cloud-user-row">
+                <span>
+                  Cuenta:
+                  <strong id="cloud-user-apodo" class="cloud-user-name"></strong>
+                </span>
+                <span id="cloud-sync-label">Sincronizada</span>
+              </div>
+              <div class="cloud-account-actions">
+                <button
+                  id="btn-google-logout"
+                  class="btn-secondary btn-mini"
+                  type="button"
+                >
+                  Cerrar sesión
+                </button>
+                <button
+                  id="btn-delete-account"
+                  class="btn-danger btn-mini"
+                  type="button"
+                >
+                  Borrar mi cuenta de juego
+                </button>
+              </div>
+            </div>
+            <p class="privacy-note">
+              Guardamos en la nube tu apodo, tu progreso y tu mejor tiempo. Tu
+              correo lo procesa Google para iniciar sesión, pero no lo mostramos
+              ni lo guardamos en los datos del juego.
+            </p>
+            <div class="legal-links">
+              <a href="terminos.html">Términos</a>
+              <span aria-hidden="true">·</span>
+              <a href="privacidad.html">Privacidad</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= ELEGIR APODO (PRIMER INICIO) ================= -->
+      <div id="modal-nickname" class="sheet-backdrop center">
+        <div class="sheet-panel">
+          <div class="sheet-header">
+            <h2 class="sheet-title">Elige tu apodo de jugador</h2>
+          </div>
+          <p class="modal-text">
+            Usa de 3 a 16 caracteres (letras, números y espacios). Este apodo se
+            mostrará en tu perfil y en el Salón de la fama.
+          </p>
+          <input
+            id="input-nickname"
+            class="text-input"
+            type="text"
+            maxlength="16"
+            autocomplete="off"
+            placeholder="Ej. Comandante 8"
+          />
+          <div id="nickname-error" class="form-error-text"></div>
+          <div class="modal-actions-row">
+            <button id="btn-cancel-nickname" class="btn-secondary" type="button">
+              Cancelar
+            </button>
+            <button id="btn-save-nickname" class="btn-primary" type="button">
+              Guardar apodo
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= CONFLICTO LOCAL VS NUBE ================= -->
+      <div id="modal-cloud-conflict" class="sheet-backdrop center">
+        <div class="sheet-panel">
+          <div class="sheet-header">
+            <h2 class="sheet-title">Partida local y en la nube</h2>
+          </div>
+          <p class="modal-text">
+            Se encontraron dos partidas distintas. Elige cuál deseas conservar:
+          </p>
+          <div class="conflict-cards">
+            <div id="conflict-card-local" class="conflict-card">
+              <div class="conflict-card-head">
+                <strong>Partida local (este dispositivo)</strong>
+                <span class="conflict-rec-badge">Recomendada</span>
+              </div>
+              <span
+                id="conflict-local-summary"
+                class="conflict-card-line tabular"
+              ></span>
+              <span
+                id="conflict-local-date"
+                class="conflict-card-line tabular"
+              ></span>
+            </div>
+            <div id="conflict-card-cloud" class="conflict-card">
+              <div class="conflict-card-head">
+                <strong>Partida en la nube</strong>
+                <span class="conflict-rec-badge">Recomendada</span>
+              </div>
+              <span
+                id="conflict-cloud-summary"
+                class="conflict-card-line tabular"
+              ></span>
+              <span
+                id="conflict-cloud-date"
+                class="conflict-card-line tabular"
+              ></span>
+            </div>
+          </div>
+          <p id="conflict-replace-warning" class="conflict-replace-note">
+            La partida que no elijas se reemplazará.
+          </p>
+          <div id="conflict-actions-choose" class="title-actions">
+            <button id="btn-keep-local" class="btn-primary" type="button">
+              Conservar partida local
+            </button>
+            <button id="btn-keep-cloud" class="btn-secondary" type="button">
+              Usar partida de la nube
+            </button>
+          </div>
+          <div
+            id="conflict-actions-confirm"
+            class="modal-actions-row"
+            style="display: none"
+          >
+            <button id="btn-conflict-cancel" class="btn-secondary" type="button">
+              Volver
+            </button>
+            <button id="btn-conflict-confirm" class="btn-primary" type="button">
+              Sí, reemplazar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= SALÓN DE LA FAMA ================= -->
+      <div id="modal-ranking" class="sheet-backdrop center">
+        <div class="sheet-panel">
+          <div class="sheet-header">
+            <div>
+              <h2 class="sheet-title">Salón de la fama</h2>
+              <div id="ranking-subtitle" class="sheet-subtitle tabular">
+                Últimos 20 registros
+              </div>
+            </div>
+            <button id="close-ranking" class="close-btn" type="button">
+              ✕
+            </button>
+          </div>
+          <div
+            id="ranking-pending-note"
+            class="goal-reward-banner"
+            style="display: none"
+          ></div>
+          <div id="ranking-list" class="ranking-list"></div>
+          <button
+            id="btn-ranking-ok"
+            class="btn-secondary"
+            style="width: 100%"
+            type="button"
+          >
+            Cerrar
+          </button>
         </div>
       </div>
     </div>
@@ -1506,6 +2021,19 @@
     <script>
       (() => {
         "use strict";
+
+        /* =========================================================
+           0. CONFIGURACIÓN DE FIREBASE
+           ========================================================= */
+        const firebaseConfig = {
+          apiKey: "AIzaSyDdUXASoF7YUdulDY0H56y_A_mvBRw2U-E",
+          authDomain: "orbita8.firebaseapp.com",
+          projectId: "orbita8",
+          storageBucket: "orbita8.firebasestorage.app",
+          messagingSenderId: "345316764834",
+          appId: "1:345316764834:web:ee59549f21b2e6a9843bfb",
+          measurementId: "G-6FW2G3R2QM",
+        };
 
         /* =========================================================
            1. OBJETO DE CONFIGURACIÓN CENTRAL (FÁCIL DE AJUSTAR)
@@ -1596,6 +2124,76 @@
               anclaYFrac: 0.637,
               escalaAnchoTile: 1.48,
             },
+            transbordadorAtracando: {
+              hoja: "/assets/aistudio/transbordador_atracando-Photoroom-Photoroom_cf5e8e7f.png",
+              anchoBaseFrac: 0.905,
+              anclaXFrac: 0.5,
+              anclaYFrac: 0.517,
+              escalaAnchoTile: 1.38,
+            },
+            viviendaNv2: {
+              hoja: "/assets/aistudio/M_dulo_de_vivienda_con_capacidad__sube_capacidad_de_4_a_6-Photoroom_bbb48a73.png",
+              anchoBaseFrac: 0.9,
+              anclaXFrac: 0.5,
+              anclaYFrac: 0.666,
+              escalaAnchoTile: 0.96,
+            },
+            solarNv2: {
+              hoja: "/assets/aistudio/Panel_solar__solar___sube_energ_a_de__3_a__4.5_-Photoroom_464dc4fc.png",
+              anchoBaseFrac: 0.902,
+              anclaXFrac: 0.5,
+              anclaYFrac: 0.694,
+              escalaAnchoTile: 0.96,
+            },
+            aireNv2: {
+              hoja: "/assets/aistudio/Generador_de_aire__aire___sube_aire_de__3_a__4.5_-Photoroom_e2f008c6.png",
+              anchoBaseFrac: 0.899,
+              anclaXFrac: 0.5,
+              anclaYFrac: 0.659,
+              escalaAnchoTile: 0.96,
+            },
+            granjaNv2: {
+              hoja: "/assets/aistudio/Granja_hidrop_nica__granja___sube_comida_de__3_a__4.5_-Photoroom_0c277e86.png",
+              anchoBaseFrac: 0.902,
+              anclaXFrac: 0.5,
+              anclaYFrac: 0.669,
+              escalaAnchoTile: 0.96,
+            },
+            almacenNv2: {
+              hoja: "/assets/aistudio/Almac_n_orbital__almacen___sube_bonos_de_almacenamiento__50__-Photoroom_bfd2575e.png",
+              anchoBaseFrac: 0.902,
+              anclaXFrac: 0.5,
+              anclaYFrac: 0.628,
+              escalaAnchoTile: 0.96,
+            },
+            mercadoNv2: {
+              hoja: "/assets/aistudio/Mercado_orbital__mercado___sube_ingreso_comercial__50__-Photoroom_874ffb5f.png",
+              anchoBaseFrac: 0.899,
+              anclaXFrac: 0.5,
+              anclaYFrac: 0.669,
+              escalaAnchoTile: 0.96,
+            },
+            mercadoNv3: {
+              hoja: "/assets/aistudio/Mercado_orbital__mercado___sube_ingreso_comercial__50___nivel_3-Photoroom_9d124f4b.png",
+              anchoBaseFrac: 0.926,
+              anclaXFrac: 0.5,
+              anclaYFrac: 0.682,
+              escalaAnchoTile: 0.96,
+            },
+            fabricaNv2: {
+              hoja: "/assets/aistudio/F_brica_de_componentes__fabrica___sube_conversi_n_de_componentes__50__-Photoroom_bc144578.png",
+              anchoBaseFrac: 0.899,
+              anclaXFrac: 0.5,
+              anclaYFrac: 0.61,
+              escalaAnchoTile: 0.96,
+            },
+            bienestarNv2: {
+              hoja: "/assets/aistudio/Centro_de_bienestar__bienestar___aumenta_resistencia_de_colonos_ante_carencias_de_5_a_6_ciclos_-Photoroom_f697e680.png",
+              anchoBaseFrac: 0.898,
+              anclaXFrac: 0.5,
+              anclaYFrac: 0.613,
+              escalaAnchoTile: 0.96,
+            },
             plataforma: {
               src: "/assets/aistudio/image_7d912084-Photoroom_14f2dd02.png",
               anchoBaseFrac: 0.9023, // 924 / 1024
@@ -1613,8 +2211,19 @@
           transbordador: {
             primeraLlegadaSeg: 30, // Primer transbordador llega rápido para probar el bucle
             intervaloLlegadasSeg: 60, // 30s atracado + 30s en ruta = 60s entre llegadas
-            avisoUrgenteSeg: 10, // Aviso "Transbordador llega en X s"
+            avisoUrgenteSeg: 10, // Aviso "llega en X s"
+            duracionAproximacionSeg: 6, // Ventana de descenso visual hacia el muelle
             duracionAtracadoSeg: 30, // Tiempo disponible para comprar y aceptar colonos
+            nombres: [
+              "Orión-1",
+              "Vega-2",
+              "Altair-3",
+              "Cygni-4",
+              "Lyra-5",
+              "Draco-6",
+              "Sirio-7",
+              "Polaris-8",
+            ],
             // Lote generoso inicial (tutorial implícito)
             primerLote: {
               metal: 20,
@@ -1766,6 +2375,26 @@
             },
           },
 
+          // Cuenta, guardado en la nube y Salón de la fama (Firebase)
+          guardadoNubeIntervaloSeg: 30,
+          toleranciaConflictoSeg: 120,
+          rankingTamano: 20,
+          rankingCriterio: "recientes", // "recientes" (fecha descendente) o "rapidos" (tiempoSeg ascendente)
+          tiempoMinimoSeg: 800, // Tiempo mínimo aceptado en el ranking público
+          apodoMin: 3,
+          apodoMax: 16,
+          palabrasProhibidas: [
+            "admin",
+            "moderador",
+            "puto",
+            "puta",
+            "idiota",
+            "tonto",
+            "mierda",
+            "cabron",
+            "pendejo",
+          ],
+
           // Catálogo de los 8 edificios
           edificios: {
             vivienda: {
@@ -1849,6 +2478,7 @@
               costoMetal: 12,
               costoComp: 8,
               nivelReq: 2,
+              nivelMax: 3,
               capacidadColonos: 0,
               energia: -1,
               aire: 0,
@@ -1962,9 +2592,38 @@
         let state = null;
         let velocidad = 1; // 1x o 2x para agilizar pruebas
         let pausado = true; // Empieza pausado mientras se muestra la pantalla inicial
+        let pausaManual = false; // Pausa activada manualmente desde el HUD
         let casillaSeleccionada = null; // { r, c }
         let toastTimer = null;
         let lastFrameTime = performance.now();
+
+        function simulacionEnPausa() {
+          return pausado || pausaManual;
+        }
+
+        function actualizarUIPausa() {
+          const btnPause = document.getElementById("btn-pause");
+          const banner = document.getElementById("pause-stage-banner");
+          if (btnPause) {
+            btnPause.classList.toggle("paused", pausaManual);
+            btnPause.setAttribute("aria-pressed", String(pausaManual));
+            btnPause.title = pausaManual
+              ? "Reanudar partida"
+              : "Pausar partida";
+            btnPause.setAttribute("aria-label", btnPause.title);
+            btnPause.innerHTML = pausaManual
+              ? `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"/></svg>`
+              : `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`;
+          }
+          if (banner) {
+            banner.classList.toggle("visible", !pausado && pausaManual);
+          }
+        }
+
+        function establecerPausaManual(activa) {
+          pausaManual = Boolean(activa);
+          actualizarUIPausa();
+        }
 
         // Efectos visuales flotantes y tráfico orbital ambiental en el canvas
         const textosFlotantes = [];
@@ -2049,9 +2708,11 @@
             faltas: { energia: false, aire: false, comida: false },
             tiempoCiclo: 0,
             tiempoJuegoSeg: 0,
+            guardadoEnMs: Date.now(),
             metasAlcanzadas: [],
             victoriaAlcanzada: false,
             modoLibre: false,
+            rankingPendiente: null,
             grid,
             camara: {
               angulo: 0, // 0, 90, 180 o 270
@@ -2067,8 +2728,63 @@
           };
         }
 
-        function guardarEstado() {
+        function normalizarEstadoCargado(parsed) {
+          if (
+            !parsed ||
+            !Array.isArray(parsed.grid) ||
+            parsed.grid.length !== CONFIG.gridSize ||
+            !parsed.transbordador
+          ) {
+            return null;
+          }
+          const ang = parsed.camara ? Number(parsed.camara.angulo) : 0;
+          const angNorm = (((Math.round(ang / 90) * 90) % 360) + 360) % 360;
+          const z = parsed.camara ? Number(parsed.camara.zoom) : 1;
+          parsed.camara = {
+            angulo: Number.isFinite(angNorm) ? angNorm : 0,
+            zoom: Number.isFinite(z)
+              ? Math.max(
+                  CONFIG.camara.zoomMin,
+                  Math.min(CONFIG.camara.zoomMax, z)
+                )
+              : 1,
+          };
+          if (
+            !Number.isFinite(parsed.tiempoJuegoSeg) ||
+            parsed.tiempoJuegoSeg < 0
+          ) {
+            parsed.tiempoJuegoSeg = 0;
+          }
+          const gMs = Number(parsed.guardadoEnMs);
+          parsed.guardadoEnMs = Number.isFinite(gMs) && gMs > 0 ? gMs : null;
+          if (!Array.isArray(parsed.metasAlcanzadas)) {
+            parsed.metasAlcanzadas = [];
+          }
+          if (typeof parsed.victoriaAlcanzada !== "boolean") {
+            parsed.victoriaAlcanzada = false;
+          }
+          if (typeof parsed.modoLibre !== "boolean") {
+            parsed.modoLibre = false;
+          }
+          if (
+            parsed.rankingPendiente &&
+            typeof parsed.rankingPendiente === "object"
+          ) {
+            const ts = Number(parsed.rankingPendiente.tiempoSeg);
+            if (!Number.isFinite(ts) || ts <= 0) {
+              parsed.rankingPendiente = null;
+            }
+          } else {
+            parsed.rankingPendiente = null;
+          }
+          return parsed;
+        }
+
+        function guardarEstado(opts = {}) {
           try {
+            if (state && !opts.preservarFecha) {
+              state.guardadoEnMs = Date.now();
+            }
             localStorage.setItem(CONFIG.claveGuardado, JSON.stringify(state));
           } catch (_) {
             // Ignora errores de cuota en modo privado
@@ -2079,46 +2795,10 @@
           try {
             const raw = localStorage.getItem(CONFIG.claveGuardado);
             if (!raw) return null;
-            const parsed = JSON.parse(raw);
-            if (
-              parsed &&
-              Array.isArray(parsed.grid) &&
-              parsed.grid.length === CONFIG.gridSize &&
-              parsed.transbordador
-            ) {
-              const ang = parsed.camara ? Number(parsed.camara.angulo) : 0;
-              const angNorm = (((Math.round(ang / 90) * 90) % 360) + 360) % 360;
-              const z = parsed.camara ? Number(parsed.camara.zoom) : 1;
-              parsed.camara = {
-                angulo: Number.isFinite(angNorm) ? angNorm : 0,
-                zoom: Number.isFinite(z)
-                  ? Math.max(
-                      CONFIG.camara.zoomMin,
-                      Math.min(CONFIG.camara.zoomMax, z)
-                    )
-                  : 1,
-              };
-              if (
-                !Number.isFinite(parsed.tiempoJuegoSeg) ||
-                parsed.tiempoJuegoSeg < 0
-              ) {
-                parsed.tiempoJuegoSeg = 0;
-              }
-              if (!Array.isArray(parsed.metasAlcanzadas)) {
-                parsed.metasAlcanzadas = [];
-              }
-              if (typeof parsed.victoriaAlcanzada !== "boolean") {
-                parsed.victoriaAlcanzada = false;
-              }
-              if (typeof parsed.modoLibre !== "boolean") {
-                parsed.modoLibre = false;
-              }
-              return parsed;
-            }
+            return normalizarEstadoCargado(JSON.parse(raw));
           } catch (_) {
             return null;
           }
-          return null;
         }
 
         /**
@@ -2142,13 +2822,17 @@
           );
         }
 
-        function obtenerMultiplicadorEdificio(cell) {
-          return (cell && (cell.nivel || 1) >= 2)
-            ? 1 + CONFIG.mejora.bonusProduccion
-            : 1;
+        function obtenerNivelMaxEdificio(tipo) {
+          const def = CONFIG.edificios[tipo];
+          return (def && def.nivelMax) || CONFIG.mejora.nivelMax;
         }
 
-        function obtenerCostoMejora(tipo) {
+        function obtenerMultiplicadorEdificio(cell) {
+          const lvl = Math.max(1, (cell && cell.nivel) || 1);
+          return 1 + (lvl - 1) * CONFIG.mejora.bonusProduccion;
+        }
+
+        function obtenerCostoMejora(tipo, nivelDestino = 2) {
           const def = CONFIG.edificios[tipo];
           const m = CONFIG.mejora;
           const sumaBase = def.costoMetal + def.costoComp;
@@ -2156,10 +2840,14 @@
             0.5,
             1 + (sumaBase / m.costoBaseRef - 1) * (m.escalaCosto - 1)
           );
+          const escalaNivel = Math.pow(
+            m.escalaCosto,
+            Math.max(0, nivelDestino - 2)
+          );
           return {
-            creditos: Math.round(m.creditos * factor),
-            metal: Math.round(m.metal * factor),
-            componentes: Math.round(m.componentes * factor),
+            creditos: Math.round(m.creditos * factor * escalaNivel),
+            metal: Math.round(m.metal * factor * escalaNivel),
+            componentes: Math.round(m.componentes * factor * escalaNivel),
           };
         }
 
@@ -2170,10 +2858,19 @@
             def.costoComp * CONFIG.reembolsoDemolicion
           );
           let creditos = 0;
+          const nivelEd = cell.nivel || 1;
 
-          if ((cell.nivel || 1) >= 2) {
-            const costoMejora =
-              cell.mejoraCosto || obtenerCostoMejora(cell.tipo);
+          if (nivelEd >= 2) {
+            let costoMejora = cell.mejoraCosto;
+            if (!costoMejora) {
+              costoMejora = { creditos: 0, metal: 0, componentes: 0 };
+              for (let lvl = 2; lvl <= nivelEd; lvl++) {
+                const cLvl = obtenerCostoMejora(cell.tipo, lvl);
+                costoMejora.creditos += cLvl.creditos;
+                costoMejora.metal += cLvl.metal;
+                costoMejora.componentes += cLvl.componentes;
+              }
+            }
             metal += Math.floor(costoMejora.metal * CONFIG.mejora.reembolso);
             componentes += Math.floor(
               costoMejora.componentes * CONFIG.mejora.reembolso
@@ -2349,6 +3046,47 @@
             creditosNet,
             hayCarenciaActual,
           };
+        }
+
+        function obtenerEstadoFabrica(res) {
+          const fabDef = CONFIG.edificios.fabrica;
+          const sinEnergia = res.factorEnergia <= 0;
+          const sinMetal = state.metal < fabDef.consumoMetal;
+          const almacenLleno = state.componentes >= res.caps.componentes;
+          let codigo = "activa";
+          let motivo = "Produciendo componentes";
+
+          if (sinEnergia) {
+            codigo = "sin_energia";
+            motivo = "Detenida: sin energía";
+          } else if (sinMetal) {
+            codigo = "sin_metal";
+            motivo = `Detenida: falta Metal (mín. ${fabDef.consumoMetal})`;
+          } else if (almacenLleno) {
+            codigo = "almacen_lleno";
+            motivo = "Detenida: almacén de Comp. lleno";
+          } else if (res.energiaNet < 0) {
+            codigo = "parcial";
+            motivo = `Activa al ${res.energiaPct}% (baja energía)`;
+          }
+
+          return {
+            codigo,
+            motivo,
+            detenida: codigo !== "activa" && codigo !== "parcial",
+            sinEnergia,
+            sinMetal,
+            almacenLleno,
+          };
+        }
+
+        function obtenerNombreTransbordador(numero) {
+          const lista = CONFIG.transbordador.nombres;
+          if (!Array.isArray(lista) || lista.length === 0) {
+            return `Transbordador #${numero}`;
+          }
+          const idx = Math.max(0, (Number(numero) || 1) - 1) % lista.length;
+          return lista[idx];
         }
 
         /**
@@ -2529,6 +3267,7 @@
 
         function abrirPantallaVictoria() {
           pausado = true;
+          establecerPausaManual(false);
           cerrarModales();
           document.getElementById("modal-levelup").classList.remove("open");
           document.getElementById("modal-goal").classList.remove("open");
@@ -2565,6 +3304,7 @@
                 AudioFX.nivel();
                 lanzarChispas(3, 3, "#10b981");
                 abrirPantallaVictoria();
+                registrarVictoriaEnNube(Math.round(state.tiempoJuegoSeg || 0));
                 break;
               }
 
@@ -2688,12 +3428,14 @@
           const cell = state.grid[r][c];
           if (!cell) return;
           const nivelActual = cell.nivel || 1;
-          if (nivelActual >= CONFIG.mejora.nivelMax) {
+          const nivelMax = obtenerNivelMaxEdificio(cell.tipo);
+          if (nivelActual >= nivelMax) {
             mostrarToast("Este módulo ya está al nivel máximo", "warn");
             return;
           }
+          const nivelDestino = nivelActual + 1;
           const def = CONFIG.edificios[cell.tipo];
-          const costo = obtenerCostoMejora(cell.tipo);
+          const costo = obtenerCostoMejora(cell.tipo, nivelDestino);
           if (
             state.creditos < costo.creditos ||
             state.metal < costo.metal ||
@@ -2707,13 +3449,33 @@
           state.creditos -= costo.creditos;
           state.metal -= costo.metal;
           state.componentes -= costo.componentes;
-          cell.nivel = nivelActual + 1;
-          cell.mejoraCosto = costo;
+          const prevCosto =
+            cell.mejoraCosto ||
+            (nivelActual >= 2
+              ? obtenerCostoMejora(cell.tipo, 2)
+              : { creditos: 0, metal: 0, componentes: 0 });
+          cell.nivel = nivelDestino;
+          cell.mejoraCosto = {
+            creditos: (prevCosto.creditos || 0) + costo.creditos,
+            metal: (prevCosto.metal || 0) + costo.metal,
+            componentes: (prevCosto.componentes || 0) + costo.componentes,
+          };
 
+          const bonusPct = Math.round(
+            (nivelDestino - 1) * CONFIG.mejora.bonusProduccion * 100
+          );
           AudioFX.nivel();
-          lanzarChispas(r, c, "#fbbf24");
-          agregarTextoFlotante(r, c, "★ Nv. 2", "#fbbf24");
-          mostrarToast(`${def.corto} mejorado a Nivel 2 (+50%)`, "success");
+          lanzarChispas(r, c, nivelDestino >= 3 ? "#c084fc" : "#fbbf24");
+          agregarTextoFlotante(
+            r,
+            c,
+            `★ Nv. ${nivelDestino}`,
+            nivelDestino >= 3 ? "#c084fc" : "#fbbf24"
+          );
+          mostrarToast(
+            `${def.corto} mejorado a Nivel ${nivelDestino} (+${bonusPct}%)`,
+            "success"
+          );
 
           guardarEstado();
           actualizarHUD(true);
@@ -2861,21 +3623,22 @@
 
         function finalizarTransbordador() {
           const tb = state.transbordador;
+          const nombreTb = obtenerNombreTransbordador(tb.numero);
           const perdidosCol = tb.manifiesto.colonos;
           const perdidosPiezas = tb.manifiesto.metal + tb.manifiesto.componentes;
 
           if (perdidosCol > 0) {
             mostrarToast(
-              `Transbordador partió · ${perdidosCol} colono(s) perdidos por falta de vivienda`,
+              `${nombreTb} partió · ${perdidosCol} colono(s) perdidos por falta de vivienda`,
               "warn"
             );
           } else if (perdidosPiezas > 0) {
             mostrarToast(
-              "Transbordador partió · El lote restante se perdió",
+              `${nombreTb} partió · El lote restante se perdió`,
               "warn"
             );
           } else {
-            mostrarToast("Transbordador partió con carga completa", "success");
+            mostrarToast(`${nombreTb} partió con carga completa`, "success");
           }
 
           tb.numero += 1;
@@ -2962,22 +3725,62 @@
           document.getElementById("modal-build").classList.add("open");
         }
 
+        function obtenerPreviewMejora(tipo, nivelDestino = 2) {
+          const def = CONFIG.edificios[tipo];
+          const multAct = 1 + Math.max(0, nivelDestino - 2) * CONFIG.mejora.bonusProduccion;
+          const multDest = 1 + Math.max(0, nivelDestino - 1) * CONFIG.mejora.bonusProduccion;
+          const fmt = (v) => (Number.isInteger(v) ? String(v) : (Math.round(v * 10) / 10).toString());
+          switch (tipo) {
+            case "vivienda":
+              return `${Math.round(def.capacidadColonos * multAct)} → ${Math.round(def.capacidadColonos * multDest)} colonos`;
+            case "solar":
+              return `+${fmt(def.energia * multAct)} → +${fmt(def.energia * multDest)} Energía/ciclo`;
+            case "aire":
+              return `+${fmt(def.aire * multAct)} → +${fmt(def.aire * multDest)} Aire/ciclo`;
+            case "granja":
+              return `+${fmt(def.comida * multAct)} → +${fmt(def.comida * multDest)} Comida/ciclo`;
+            case "almacen":
+              return `+${Math.round(CONFIG.almacenBonus.metal * multAct)}/+${Math.round(CONFIG.almacenBonus.componentes * multAct)} → +${Math.round(
+                CONFIG.almacenBonus.metal * multDest
+              )}/+${Math.round(CONFIG.almacenBonus.componentes * multDest)} cap.`;
+            case "mercado": {
+              const pctTotal = Math.round((multDest - 1) * 100);
+              return `+${pctTotal}% bono de créditos por colono`;
+            }
+            case "fabrica":
+              return `+${fmt(def.prodComponentes * multAct)} → +${fmt(def.prodComponentes * multDest)} Comp./ciclo`;
+            case "bienestar": {
+              const limNv2 =
+                def.ciclosAbandono +
+                Math.round(
+                  (def.ciclosAbandono - CONFIG.ciclosParaAbandono) *
+                    CONFIG.mejora.bonusProduccion
+                );
+              return `${def.ciclosAbandono} → ${limNv2} ciclos de aguante`;
+            }
+            default:
+              return "+50% rendimiento";
+          }
+        }
+
         function abrirInspectorEdificio(r, c) {
           const cell = state.grid[r][c];
           if (!cell) return;
           casillaSeleccionada = { r, c };
           const def = CONFIG.edificios[cell.tipo];
           const nivelEd = cell.nivel || 1;
+          const nivelMax = obtenerNivelMaxEdificio(cell.tipo);
+          const nivelDestino = Math.min(nivelMax, nivelEd + 1);
           const mult = obtenerMultiplicadorEdificio(cell);
           const res = calcularResumenEstacion();
 
           document.getElementById("inspect-title").textContent = def.nombre;
           document.getElementById("inspect-sub").textContent = `Casilla (${
             r + 1
-          }, ${c + 1}) · Nivel ${nivelEd}/${CONFIG.mejora.nivelMax}`;
+          }, ${c + 1}) · Nivel ${nivelEd}/${nivelMax}`;
 
           const reemb = calcularReembolsoDemolicion(cell);
-          const costoMejora = obtenerCostoMejora(cell.tipo);
+          const costoMejora = obtenerCostoMejora(cell.tipo, nivelDestino);
 
           let estadoOperativo = "Operativo (100%)";
           let colorEstado = "var(--accent-emerald)";
@@ -2989,14 +3792,15 @@
             estadoOperativo = `Operativo (red al ${res.energiaPct}%)`;
           }
 
+          const sufijoMult =
+            nivelEd >= 2 ? ` (+${Math.round((mult - 1) * 100)}%)` : "";
+
           let filaProduccion = "";
           if (cell.tipo === "vivienda") {
             filaProduccion = `
               <div class="inspect-stat-row tabular">
                 <span>Capacidad</span>
-                <strong>${Math.round(def.capacidadColonos * mult)} colonos${
-                  nivelEd >= 2 ? " (+50%)" : ""
-                }</strong>
+                <strong>${Math.round(def.capacidadColonos * mult)} colonos${sufijoMult}</strong>
               </div>
             `;
           } else if (cell.tipo === "solar") {
@@ -3004,9 +3808,7 @@
             filaProduccion = `
               <div class="inspect-stat-row tabular">
                 <span>Producción actual</span>
-                <strong>+${prodReal} Energía/ciclo${
-                  nivelEd >= 2 ? " (+50%)" : ""
-                }</strong>
+                <strong>+${prodReal} Energía/ciclo${sufijoMult}</strong>
               </div>
             `;
           } else if (cell.tipo === "aire") {
@@ -3040,14 +3842,24 @@
             filaProduccion = `
               <div class="inspect-stat-row tabular">
                 <span>Rendimiento comercial</span>
-                <strong>${res.energiaPct}% (+${res.bonoMercado} Cr totales)</strong>
+                <strong>${res.energiaPct}% (+${res.bonoMercado} Cr totales${sufijoMult})</strong>
               </div>
             `;
           } else if (cell.tipo === "fabrica") {
+            const estFab = obtenerEstadoFabrica(res);
             const prodComp =
               Math.round(def.prodComponentes * mult * res.factorEnergia * 10) /
               10;
+            const colorFab = estFab.detenida
+              ? estFab.sinEnergia
+                ? "var(--accent-coral)"
+                : "var(--accent-amber)"
+              : "var(--accent-emerald)";
             filaProduccion = `
+              <div class="inspect-stat-row tabular">
+                <span>Estado de producción</span>
+                <strong style="color:${colorFab}">${estFab.motivo}</strong>
+              </div>
               <div class="inspect-stat-row tabular">
                 <span>Conversión por ciclo</span>
                 <strong>-${def.consumoMetal} Metal → +${prodComp} Comp.</strong>
@@ -3065,6 +3877,19 @@
               </div>
             `;
           }
+
+          const filaMejoraPreview =
+            nivelEd < nivelMax
+              ? `
+              <div class="inspect-stat-row tabular">
+                <span>Al mejorar a Nv. ${nivelDestino}</span>
+                <strong style="color:var(--accent-amber)">${obtenerPreviewMejora(
+                  cell.tipo,
+                  nivelDestino
+                )}</strong>
+              </div>
+            `
+              : "";
 
           const pctReembolso = Math.round(CONFIG.reembolsoDemolicion * 100);
           const etiquetaReembolso =
@@ -3088,6 +3913,7 @@
               <strong style="color:${colorEstado}">${estadoOperativo}</strong>
             </div>
             ${filaProduccion}
+            ${filaMejoraPreview}
             <div class="inspect-stat-row tabular">
               <span>${etiquetaReembolso}</span>
               <strong>${textoReembolso}</strong>
@@ -3095,16 +3921,19 @@
           `;
 
           const btnUpgrade = document.getElementById("btn-upgrade");
-          if (nivelEd >= CONFIG.mejora.nivelMax) {
+          if (nivelEd >= nivelMax) {
+            const maxPct = Math.round(
+              (nivelMax - 1) * CONFIG.mejora.bonusProduccion * 100
+            );
             btnUpgrade.disabled = true;
-            btnUpgrade.textContent = "Nivel máximo alcanzado (Nv. 2 · +50%)";
+            btnUpgrade.textContent = `Nivel máximo alcanzado (Nv. ${nivelMax} · +${maxPct}%)`;
           } else {
             const puedeMejorar =
               state.creditos >= costoMejora.creditos &&
               state.metal >= costoMejora.metal &&
               state.componentes >= costoMejora.componentes;
             btnUpgrade.disabled = !puedeMejorar;
-            btnUpgrade.textContent = `Mejorar a Nv. 2 (${costoMejora.creditos} Cr · ${costoMejora.metal} M · ${costoMejora.componentes} C)`;
+            btnUpgrade.textContent = `Mejorar a Nv. ${nivelDestino} (${costoMejora.creditos} Cr · ${costoMejora.metal} M · ${costoMejora.componentes} C)`;
           }
 
           document.getElementById("btn-demolish").textContent =
@@ -3124,11 +3953,12 @@
 
         function actualizarSubtituloModalTransbordador() {
           const tb = state.transbordador;
+          const nombreTb = obtenerNombreTransbordador(tb.numero);
           const atracado = tb.estado === "ATRACADO";
           const segs = Math.max(0, Math.ceil(tb.tiempoRestante));
           document.getElementById("shuttle-modal-title").textContent = atracado
-            ? `Transbordador #${tb.numero} atracado`
-            : `Próximo transbordador #${tb.numero}`;
+            ? `${nombreTb} (#${tb.numero}) atracado`
+            : `Próximo: ${nombreTb} (#${tb.numero})`;
           document.getElementById("shuttle-modal-sub").textContent = atracado
             ? `Parte en ${segs}s · Créditos disponibles: ${state.creditos}`
             : `Llega en ${segs}s · Vista previa del manifiesto`;
@@ -3459,7 +4289,7 @@
           );
 
           // Aviso breve una sola vez por episodio cuando quedan <= 2 ciclos
-          if (!pausado && state) {
+          if (!simulacionEnPausa() && state) {
             const avisos = [];
             if (aireCritico) {
               if (!avisoAnticipado.aire) {
@@ -3523,12 +4353,13 @@
 
           // Barra de transbordador y aviso de 10 s
           const tb = state.transbordador;
+          const nombreTb = obtenerNombreTransbordador(tb.numero);
           const segs = Math.max(0, Math.ceil(tb.tiempoRestante));
           const man = tb.manifiesto;
 
           if (tb.estado === "ATRACADO") {
             setHudClass("shuttle-bar", "shuttle-bar docked");
-            setHudText("shuttle-status", `Transbordador atracado · ${segs}s`);
+            setHudText("shuttle-status", `${nombreTb} atracado · ${segs}s`);
             setHudText(
               "shuttle-manifest",
               `Queda: ${man.metal} M · ${man.componentes} C · ${man.colonos} Colonos`
@@ -3542,8 +4373,8 @@
             setHudText(
               "shuttle-status",
               pronto
-                ? `Transbordador llega en ${segs} s`
-                : `Próximo transbordador en ${segs} s`
+                ? `${nombreTb} llega en ${segs} s`
+                : `Próximo: ${nombreTb} en ${segs} s`
             );
             setHudText(
               "shuttle-manifest",
@@ -3554,7 +4385,7 @@
             if (pronto) {
               setHudText(
                 "shuttle-countdown-alert",
-                `Transbordador llega en ${segs} s`
+                `${nombreTb} llega en ${segs} s`
               );
               setHudToggle("shuttle-countdown-alert", "visible", true);
             } else {
@@ -3820,6 +4651,101 @@
           true
         );
 
+        // Transbordador en aproximación/atracando (0° TL -> 90° TR -> 180° BR -> 270° BL, alineado 1:1 con spritesTransbordador)
+        const spritesTransbordadorAtracando = cargarHojaSprites2x2(
+          CONFIG.sprites.transbordadorAtracando.hoja,
+          (hw, hh) => [
+            { sx: 0, sy: 0, mirrorX: false, anchoBaseFrac: 0.92, anclaXFrac: 0.491, anclaYFrac: 0.503 },
+            { sx: hw, sy: 0, mirrorX: false, anchoBaseFrac: 0.92, anclaXFrac: 0.507, anclaYFrac: 0.503 },
+            { sx: hw, sy: hh, mirrorX: false, anchoBaseFrac: 0.889, anclaXFrac: 0.495, anclaYFrac: 0.531 },
+            { sx: 0, sy: hh, mirrorX: false, anchoBaseFrac: 0.889, anclaXFrac: 0.503, anclaYFrac: 0.531 },
+          ],
+          false
+        );
+
+        // Sprites de Nivel 2 (y Nivel 3 para Mercado orbital)
+        const spritesViviendaNv2 = cargarHojaSprites2x2(
+          CONFIG.sprites.viviendaNv2.hoja,
+          (hw, hh) => [
+            { sx: 0, sy: 0, mirrorX: false },
+            { sx: hw, sy: hh, mirrorX: false },
+            { sx: 0, sy: hh, mirrorX: false },
+            { sx: hw, sy: 0, mirrorX: false },
+          ]
+        );
+        const spritesSolarNv2 = cargarHojaSprites2x2(
+          CONFIG.sprites.solarNv2.hoja,
+          (hw, hh) => [
+            { sx: 0, sy: 0, mirrorX: false },
+            { sx: hw, sy: 0, mirrorX: false },
+            { sx: 0, sy: hh, mirrorX: false },
+            { sx: hw, sy: hh, mirrorX: false },
+          ]
+        );
+        const spritesAireNv2 = cargarHojaSprites2x2(
+          CONFIG.sprites.aireNv2.hoja,
+          (hw, hh) => [
+            { sx: 0, sy: 0, mirrorX: false },
+            { sx: hw, sy: 0, mirrorX: false },
+            { sx: 0, sy: hh, mirrorX: false },
+            { sx: 0, sy: hh, mirrorX: true },
+          ]
+        );
+        const spritesGranjaNv2 = cargarHojaSprites2x2(
+          CONFIG.sprites.granjaNv2.hoja,
+          (hw, hh) => [
+            { sx: 0, sy: 0, mirrorX: false },
+            { sx: hw, sy: 0, mirrorX: false },
+            { sx: hw, sy: hh, mirrorX: false },
+            { sx: 0, sy: hh, mirrorX: false },
+          ]
+        );
+        const spritesAlmacenNv2 = cargarHojaSprites2x2(
+          CONFIG.sprites.almacenNv2.hoja,
+          (hw, hh) => [
+            { sx: 0, sy: 0, mirrorX: false },
+            { sx: hw, sy: hh, mirrorX: false },
+            { sx: 0, sy: hh, mirrorX: false },
+            { sx: hw, sy: 0, mirrorX: false },
+          ]
+        );
+        const spritesMercadoNv2 = cargarHojaSprites2x2(
+          CONFIG.sprites.mercadoNv2.hoja,
+          (hw, hh) => [
+            { sx: 0, sy: 0, mirrorX: false },
+            { sx: hw, sy: hh, mirrorX: false },
+            { sx: 0, sy: hh, mirrorX: false },
+            { sx: hw, sy: 0, mirrorX: false },
+          ]
+        );
+        const spritesMercadoNv3 = cargarHojaSprites2x2(
+          CONFIG.sprites.mercadoNv3.hoja,
+          (hw, hh) => [
+            { sx: 0, sy: 0, mirrorX: false },
+            { sx: 0, sy: hh, mirrorX: false },
+            { sx: hw, sy: hh, mirrorX: false },
+            { sx: hw, sy: 0, mirrorX: false },
+          ]
+        );
+        const spritesFabricaNv2 = cargarHojaSprites2x2(
+          CONFIG.sprites.fabricaNv2.hoja,
+          (hw, hh) => [
+            { sx: 0, sy: 0, mirrorX: false },
+            { sx: hw, sy: 0, mirrorX: false },
+            { sx: 0, sy: hh, mirrorX: false },
+            { sx: hw, sy: hh, mirrorX: false },
+          ]
+        );
+        const spritesBienestarNv2 = cargarHojaSprites2x2(
+          CONFIG.sprites.bienestarNv2.hoja,
+          (hw, hh) => [
+            { sx: 0, sy: 0, mirrorX: false },
+            { sx: hw, sy: hh, mirrorX: false },
+            { sx: 0, sy: hh, mirrorX: false },
+            { sx: hw, sy: 0, mirrorX: false },
+          ]
+        );
+
         const spritePlataforma = cargarSpriteUnico(CONFIG.sprites.plataforma.src);
         const spriteNaveOrbital = cargarSpriteUnico(CONFIG.sprites.naveOrbital.src);
 
@@ -3908,6 +4834,7 @@
           rotAnim.inicio = ahora;
           rotAnim.desde = camRuntime.anguloActual;
           rotAnim.hasta = camRuntime.anguloObjetivoContinuo;
+          recalcularObjetivoEscala(false);
           guardarEstado();
         }
 
@@ -3928,31 +4855,69 @@
             ? obtenerLimitesPlataforma()
             : CONFIG.niveles[1];
           const span = lim.maxIdx - lim.minIdx + 1;
+          const ang = state && state.camara ? state.camara.angulo || 0 : 0;
+          const rad = (ang * Math.PI) / 180;
+          const dyDock = -(span / 2 + 1.12);
+          const rdxD = -dyDock * Math.sin(rad);
+          const rdyD = dyDock * Math.cos(rad);
+          const dockU = rdxD - rdyD;
+          const dockV = rdxD + rdyD;
 
-          // Ajusta el rombo al ancho disponible del área desbloqueada (mín. 40px alto cuando quepa)
-          const maxByW = (w - 16) / (span + 0.35);
-          const maxTileHByH = Math.floor((h - 104) / (span + 0.9));
-          const maxTileWByH = Math.floor(maxTileHByH / 0.54);
+          const extraHoriFrac = Math.max(0, (Math.abs(dockU) + 1.56 - span) / 2);
+          const tilesAncho = span + extraHoriFrac + 0.45;
+          const maxByW = (w - 20) / tilesAncho;
+
+          const ratioHV = 0.54;
+          const halfGridV = (span / 2) * ratioHV;
+          const aboveTiles = Math.max(
+            halfGridV + 0.72,
+            (-dockV / 2) * ratioHV + 0.9
+          );
+          const belowTiles = Math.max(
+            halfGridV + 0.36,
+            (dockV / 2) * ratioHV + 0.56
+          );
+          const topPad = 14;
+          const botPad = 56;
+          const availH = Math.max(150, h - topPad - botPad);
+          const maxTileWByH = Math.floor(availH / (aboveTiles + belowTiles));
+          const maxTileHByH = Math.floor(maxTileWByH * ratioHV);
+
           const tileW = Math.max(
             24,
             Math.min(98, Math.floor(Math.min(maxByW, maxTileWByH)))
           );
-          const idealTileH = Math.round(tileW * 0.54);
+          const idealTileH = Math.round(tileW * ratioHV);
           const tileH = Math.max(
             20,
             Math.min(
-              maxTileHByH,
+              Math.max(20, Math.floor((availH * ratioHV) / (aboveTiles + belowTiles))),
               Math.max(idealTileH, Math.min(40, Math.floor(tileW * 0.72)))
             )
           );
+
+          const usedAbove = Math.max(
+            (span / 2) * tileH + 0.72 * tileW,
+            (-dockV / 2) * tileH + 0.9 * tileW
+          );
+          const usedBelow = Math.max(
+            (span / 2) * tileH + 0.36 * tileW,
+            (dockV / 2) * tileH + 0.56 * tileW
+          );
+          const shiftX =
+            extraHoriFrac > 0
+              ? -Math.sign(dockU || 0) * extraHoriFrac * tileW * 0.45
+              : 0;
 
           targetLayout = {
             w,
             h,
             tileW,
             tileH,
-            centerX: Math.floor(w / 2),
-            centerY: Math.floor(h * 0.5) + 16,
+            centerX: Math.round(w / 2 + shiftX),
+            centerY: Math.round(
+              topPad + Math.max(0, (availH - (usedAbove + usedBelow)) / 2) + usedAbove
+            ),
           };
 
           if (snap || !layoutInicializado) {
@@ -4510,6 +5475,16 @@
           }
 
           // Comprobar si el muelle queda detrás o delante del casco según la rotación actual
+          const tb = state.transbordador;
+          const durAprox = CONFIG.transbordador.duracionAproximacionSeg;
+          const progAprox =
+            tb.estado === "EN_RUTA" && tb.tiempoRestante <= durAprox
+              ? 1 - tb.tiempoRestante / durAprox
+              : 0;
+          const enAproximacionFinal =
+            tb.estado === "EN_RUTA" &&
+            tb.tiempoRestante <= durAprox &&
+            progAprox >= 0.72;
           const dockCenterScreen = isoEn(4.0, minI - 0.88, 0);
           const hullCenterScreen = isoEn(4.0, 4.0, 0);
           const muelleDetras = dockCenterScreen.y < hullCenterScreen.y;
@@ -4517,29 +5492,17 @@
 
           if (muelleDetras) {
             muelleConSprite = dibujarMuelleAtraque(t, minI, zoom, tw, th);
-            if (state.transbordador.estado === "ATRACADO") {
+            if (tb.estado === "ATRACADO" || enAproximacionFinal) {
               dibujarNaveTransbordador(t);
             }
           }
 
-          const usarSpritePlataforma =
-            !rotAnim.activo &&
-            spritePlataforma.lista &&
-            spritePlataforma.img.naturalWidth > 0;
+          const spritePlatListo =
+            spritePlataforma.lista && spritePlataforma.img.naturalWidth > 0;
+          const usarSpritePlataforma = spritePlatListo;
 
-          if (usarSpritePlataforma) {
-            // 4. Plataforma ilustrada alineada exactamente al área desbloqueada (4x4 / 6x6 / 8x8)
-            const spPlat = CONFIG.sprites.plataforma;
-            const centerTop = isoEn(4, 4, 0);
-            const drawW = (span * tw) / spPlat.anchoBaseFrac;
-            const drawH = drawW * (th / tw / spPlat.ratioRombo);
-            const drawX = centerTop.x - drawW * spPlat.anclaXFrac;
-            const drawY = centerTop.y - drawH * spPlat.anclaYFrac;
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = "high";
-            ctx.drawImage(spritePlataforma.img, drawX, drawY, drawW, drawH);
-          } else {
-            // Respaldo 3D extruido (y durante la rotación suave de 300ms)
+          if (!spritePlatListo || rotAnim.activo) {
+            // Casco 3D extruido de respaldo (y base sólida durante la rotación suave)
             drawIsoBox(
               ctx,
               minI,
@@ -4580,6 +5543,46 @@
                   ctx.stroke();
                 }
               }
+            }
+          }
+
+          if (spritePlatListo) {
+            // 4. Plataforma ilustrada alineada al área desbloqueada (incluso rotando 90°)
+            const spPlat = CONFIG.sprites.plataforma;
+            const centerTop = isoEn(4, 4, 0);
+            const drawW = (span * tw) / spPlat.anchoBaseFrac;
+            const drawH = drawW * (th / tw / spPlat.ratioRombo);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+
+            if (!rotAnim.activo) {
+              const drawX = centerTop.x - drawW * spPlat.anclaXFrac;
+              const drawY = centerTop.y - drawH * spPlat.anclaYFrac;
+              ctx.drawImage(spritePlataforma.img, drawX, drawY, drawW, drawH);
+            } else {
+              const base90 = Math.floor(camRuntime.anguloActual / 90) * 90;
+              const fracDeg = camRuntime.anguloActual - base90;
+              const tNorm = fracDeg / 90;
+              const wB = tNorm * tNorm * (3 - 2 * tNorm);
+              const drawPlatRot = (deg, alpha) => {
+                if (alpha <= 0.01) return;
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.translate(centerTop.x, centerTop.y);
+                ctx.scale(1, th / tw);
+                ctx.rotate((deg * Math.PI) / 180);
+                ctx.scale(1, tw / th);
+                ctx.drawImage(
+                  spritePlataforma.img,
+                  -drawW * spPlat.anclaXFrac,
+                  -drawH * spPlat.anclaYFrac,
+                  drawW,
+                  drawH
+                );
+                ctx.restore();
+              };
+              drawPlatRot(fracDeg, 1 - wB);
+              drawPlatRot(fracDeg - 90, wB);
             }
           }
 
@@ -4728,7 +5731,7 @@
             if (!frontSprite) {
               dibujarPuenteCristal(4, minI + 0.05, 4, minI - 0.85, 3);
             }
-            if (state.transbordador.estado === "ATRACADO") {
+            if (tb.estado === "ATRACADO" || enAproximacionFinal) {
               dibujarNaveTransbordador(t);
             }
           }
@@ -4754,6 +5757,9 @@
           const blink = Math.sin(t * 4.5 + gx * 1.3 + gy * 0.7) > 0;
           const sinEnergia =
             CONFIG.edificios[tipo].energia < 0 && res.energiaNet < 0;
+          const vistaIdx =
+            ((Math.round(camRuntime.anguloActual / 90) % 4) + 4) % 4;
+          let tieneSpriteMejorado = false;
 
           // Sombra suave sobre la placa base
           const sc = proj(gx + 0.55, gy + 0.55, 0.5);
@@ -4764,21 +5770,16 @@
           c2d.fill();
 
           if (tipo === "vivienda") {
-            const vistaIdx =
-              ((Math.round(camRuntime.anguloActual / 90) % 4) + 4) % 4;
-            const sprite = spritesVivienda[vistaIdx];
+            const spNv2 = nivelEd >= 2 ? spritesViviendaNv2[vistaIdx] : null;
+            const usaNv2 = Boolean(spNv2 && spNv2.lista && spNv2.img);
+            const sprite = usaNv2 ? spNv2 : spritesVivienda[vistaIdx];
+            const spCfg = usaNv2
+              ? CONFIG.sprites.viviendaNv2
+              : CONFIG.sprites.vivienda;
 
-            if (sprite && sprite.lista && sprite.img.naturalWidth > 0) {
-              const spCfg = CONFIG.sprites.vivienda;
-              const baseP = proj(gx + 0.5, gy + 0.5, 0);
-              const drawW = (tw * spCfg.escalaAnchoTile) / spCfg.anchoBaseFrac;
-              const drawH = drawW;
-              const drawX = baseP.x - drawW * spCfg.anclaXFrac;
-              const drawY = baseP.y - drawH * spCfg.anclaYFrac;
-
-              c2d.imageSmoothingEnabled = true;
-              c2d.imageSmoothingQuality = "high";
-              c2d.drawImage(sprite.img, drawX, drawY, drawW, drawH);
+            if (sprite && sprite.lista && sprite.img && (usaNv2 || sprite.img.naturalWidth > 0)) {
+              if (usaNv2) tieneSpriteMejorado = true;
+              dibujarSpriteEnCasilla(c2d, sprite, spCfg, gx, gy, tw, proj);
 
               // Alerta visual discreta si los colonos están infelices
               if (state && !state.felices && blink) {
@@ -4884,20 +5885,14 @@
               c2d.fill();
             }
           } else if (tipo === "solar") {
-            const vistaIdx =
-              ((Math.round(camRuntime.anguloActual / 90) % 4) + 4) % 4;
-            const sprite = spritesSolar[vistaIdx];
+            const spNv2 = nivelEd >= 2 ? spritesSolarNv2[vistaIdx] : null;
+            const usaNv2 = Boolean(spNv2 && spNv2.lista && spNv2.img);
+            const sprite = usaNv2 ? spNv2 : spritesSolar[vistaIdx];
+            const spCfg = usaNv2 ? CONFIG.sprites.solarNv2 : CONFIG.sprites.solar;
 
             if (sprite && sprite.lista && sprite.img) {
-              dibujarSpriteEnCasilla(
-                c2d,
-                sprite,
-                CONFIG.sprites.solar,
-                gx,
-                gy,
-                tw,
-                proj
-              );
+              if (usaNv2) tieneSpriteMejorado = true;
+              dibujarSpriteEnCasilla(c2d, sprite, spCfg, gx, gy, tw, proj);
             } else {
               // Respaldo vectorial mientras carga la hoja de sprites
               const hBase = 8 * esc;
@@ -4980,21 +5975,14 @@
               c2d.fill();
             }
           } else if (tipo === "aire") {
-            const vistaIdx =
-              ((Math.round(camRuntime.anguloActual / 90) % 4) + 4) % 4;
-            const sprite = spritesAire[vistaIdx];
+            const spNv2 = nivelEd >= 2 ? spritesAireNv2[vistaIdx] : null;
+            const usaNv2 = Boolean(spNv2 && spNv2.lista && spNv2.img);
+            const sprite = usaNv2 ? spNv2 : spritesAire[vistaIdx];
+            const spCfg = usaNv2 ? CONFIG.sprites.aireNv2 : CONFIG.sprites.aire;
 
             if (sprite && sprite.lista && sprite.img) {
-              const spCfg = CONFIG.sprites.aire;
-              const baseP = proj(gx + 0.5, gy + 0.5, 0);
-              const drawW = (tw * spCfg.escalaAnchoTile) / spCfg.anchoBaseFrac;
-              const drawH = drawW;
-              const drawX = baseP.x - drawW * spCfg.anclaXFrac;
-              const drawY = baseP.y - drawH * spCfg.anclaYFrac;
-
-              c2d.imageSmoothingEnabled = true;
-              c2d.imageSmoothingQuality = "high";
-              c2d.drawImage(sprite.img, drawX, drawY, drawW, drawH);
+              if (usaNv2) tieneSpriteMejorado = true;
+              dibujarSpriteEnCasilla(c2d, sprite, spCfg, gx, gy, tw, proj);
             } else {
               // Respaldo vectorial mientras carga la hoja de sprites
               const hBase = 7 * esc;
@@ -5101,21 +6089,16 @@
               }
             }
           } else if (tipo === "granja") {
-            const vistaIdx =
-              ((Math.round(camRuntime.anguloActual / 90) % 4) + 4) % 4;
-            const sprite = spritesGranja[vistaIdx];
+            const spNv2 = nivelEd >= 2 ? spritesGranjaNv2[vistaIdx] : null;
+            const usaNv2 = Boolean(spNv2 && spNv2.lista && spNv2.img);
+            const sprite = usaNv2 ? spNv2 : spritesGranja[vistaIdx];
+            const spCfg = usaNv2
+              ? CONFIG.sprites.granjaNv2
+              : CONFIG.sprites.granja;
 
             if (sprite && sprite.lista && sprite.img) {
-              const spCfg = CONFIG.sprites.granja;
-              const baseP = proj(gx + 0.5, gy + 0.5, 0);
-              const drawW = (tw * spCfg.escalaAnchoTile) / spCfg.anchoBaseFrac;
-              const drawH = drawW;
-              const drawX = baseP.x - drawW * spCfg.anclaXFrac;
-              const drawY = baseP.y - drawH * spCfg.anclaYFrac;
-
-              c2d.imageSmoothingEnabled = true;
-              c2d.imageSmoothingQuality = "high";
-              c2d.drawImage(sprite.img, drawX, drawY, drawW, drawH);
+              if (usaNv2) tieneSpriteMejorado = true;
+              dibujarSpriteEnCasilla(c2d, sprite, spCfg, gx, gy, tw, proj);
             } else {
               // Respaldo vectorial mientras carga la hoja de sprites
               const c = proj(gx + 0.5, gy + 0.5, 3 * esc);
@@ -5191,20 +6174,16 @@
               c2d.stroke();
             }
           } else if (tipo === "almacen") {
-            const vistaIdx =
-              ((Math.round(camRuntime.anguloActual / 90) % 4) + 4) % 4;
-            const sprite = spritesAlmacen[vistaIdx];
+            const spNv2 = nivelEd >= 2 ? spritesAlmacenNv2[vistaIdx] : null;
+            const usaNv2 = Boolean(spNv2 && spNv2.lista && spNv2.img);
+            const sprite = usaNv2 ? spNv2 : spritesAlmacen[vistaIdx];
+            const spCfg = usaNv2
+              ? CONFIG.sprites.almacenNv2
+              : CONFIG.sprites.almacen;
 
             if (sprite && sprite.lista && sprite.img) {
-              dibujarSpriteEnCasilla(
-                c2d,
-                sprite,
-                CONFIG.sprites.almacen,
-                gx,
-                gy,
-                tw,
-                proj
-              );
+              if (usaNv2) tieneSpriteMejorado = true;
+              dibujarSpriteEnCasilla(c2d, sprite, spCfg, gx, gy, tw, proj);
             } else {
               // Respaldo vectorial mientras carga la hoja de sprites
               drawIsoBox(
@@ -5283,20 +6262,24 @@
               c2d.fill();
             }
           } else if (tipo === "mercado") {
-            const vistaIdx =
-              ((Math.round(camRuntime.anguloActual / 90) % 4) + 4) % 4;
-            const sprite = spritesMercado[vistaIdx];
+            const spNv3 = nivelEd >= 3 ? spritesMercadoNv3[vistaIdx] : null;
+            const spNv2 = nivelEd >= 2 ? spritesMercadoNv2[vistaIdx] : null;
+            const usaNv3 = Boolean(spNv3 && spNv3.lista && spNv3.img);
+            const usaNv2 = !usaNv3 && Boolean(spNv2 && spNv2.lista && spNv2.img);
+            const sprite = usaNv3
+              ? spNv3
+              : usaNv2
+              ? spNv2
+              : spritesMercado[vistaIdx];
+            const spCfg = usaNv3
+              ? CONFIG.sprites.mercadoNv3
+              : usaNv2
+              ? CONFIG.sprites.mercadoNv2
+              : CONFIG.sprites.mercado;
 
             if (sprite && sprite.lista && sprite.img) {
-              dibujarSpriteEnCasilla(
-                c2d,
-                sprite,
-                CONFIG.sprites.mercado,
-                gx,
-                gy,
-                tw,
-                proj
-              );
+              if (usaNv2 || usaNv3) tieneSpriteMejorado = true;
+              dibujarSpriteEnCasilla(c2d, sprite, spCfg, gx, gy, tw, proj);
             } else {
               // Respaldo vectorial mientras carga la hoja de sprites
               drawIsoBox(
@@ -5351,262 +6334,337 @@
               });
             }
           } else if (tipo === "fabrica") {
-            // Plataforma base industrial
-            drawIsoBox(
-              c2d,
-              gx + 0.08,
-              gy + 0.08,
-              0.84,
-              0.84,
-              5 * esc,
-              "#475569",
-              "#293548",
-              "#1a2332",
-              0,
-              proj,
-              "rgba(251, 146, 60, 0.55)"
-            );
+            const spNv2 = nivelEd >= 2 ? spritesFabricaNv2[vistaIdx] : null;
+            const usaNv2 = Boolean(spNv2 && spNv2.lista && spNv2.img);
 
-            // Nave principal + chimenea ordenadas por profundidad al rotar
-            const partesFab = [
-              {
-                kind: "nave",
-                x: 0.14,
-                y: 0.16,
-                w: 0.5,
-                d: 0.52,
-                depth: proj(gx + 0.39, gy + 0.42, 0).y,
-              },
-              {
-                kind: "chimenea",
-                x: 0.62,
-                y: 0.16,
-                w: 0.22,
-                d: 0.22,
-                depth: proj(gx + 0.73, gy + 0.27, 0).y,
-              },
-              {
-                kind: "brazo",
-                x: 0.54,
-                y: 0.64,
-                w: 0.2,
-                d: 0.2,
-                depth: proj(gx + 0.64, gy + 0.74, 0).y,
-              },
-            ].sort((a, b) => a.depth - b.depth);
+            if (usaNv2) {
+              tieneSpriteMejorado = true;
+              dibujarSpriteEnCasilla(
+                c2d,
+                spNv2,
+                CONFIG.sprites.fabricaNv2,
+                gx,
+                gy,
+                tw,
+                proj
+              );
+            } else {
+              // Plataforma base industrial (Nivel 1 / respaldo)
+              drawIsoBox(
+                c2d,
+                gx + 0.08,
+                gy + 0.08,
+                0.84,
+                0.84,
+                5 * esc,
+                "#475569",
+                "#293548",
+                "#1a2332",
+                0,
+                proj,
+                "rgba(251, 146, 60, 0.55)"
+              );
 
-            for (const pf of partesFab) {
-              if (pf.kind === "nave") {
-                drawIsoBox(
-                  c2d,
-                  gx + pf.x,
-                  gy + pf.y,
-                  pf.w,
-                  pf.d,
-                  14 * esc,
-                  "#94a3b8",
-                  "#475569",
-                  "#334155",
-                  5 * esc,
-                  proj
-                );
-                // Franja naranja industrial y luz ámbar parpadeante en el techo
-                drawIsoBox(
-                  c2d,
-                  gx + 0.2,
-                  gy + 0.22,
-                  0.36,
-                  0.38,
-                  4 * esc,
-                  "#ea580c",
-                  "#c2410c",
-                  "#9a3412",
-                  19 * esc,
-                  proj
-                );
-                const luzFab = proj(gx + 0.38, gy + 0.41, 25 * esc);
-                c2d.fillStyle = blink ? "#fbbf24" : "#78350f";
-                c2d.beginPath();
-                c2d.arc(luzFab.x, luzFab.y, 2.8 * esc, 0, Math.PI * 2);
-                c2d.fill();
-              } else if (pf.kind === "chimenea") {
-                drawIsoBox(
-                  c2d,
-                  gx + pf.x,
-                  gy + pf.y,
-                  pf.w,
-                  pf.d,
-                  24 * esc,
-                  "#64748b",
-                  "#334155",
-                  "#1e293b",
-                  5 * esc,
-                  proj,
-                  "#f97316"
-                );
-                const boca = proj(gx + 0.73, gy + 0.27, 29 * esc);
-                c2d.fillStyle = "#0f172a";
-                c2d.beginPath();
-                c2d.ellipse(boca.x, boca.y, 3.4 * esc, 1.8 * esc, 0, 0, Math.PI * 2);
-                c2d.fill();
+              // Nave principal + chimenea ordenadas por profundidad al rotar
+              const partesFab = [
+                {
+                  kind: "nave",
+                  x: 0.14,
+                  y: 0.16,
+                  w: 0.5,
+                  d: 0.52,
+                  depth: proj(gx + 0.39, gy + 0.42, 0).y,
+                },
+                {
+                  kind: "chimenea",
+                  x: 0.62,
+                  y: 0.16,
+                  w: 0.22,
+                  d: 0.22,
+                  depth: proj(gx + 0.73, gy + 0.27, 0).y,
+                },
+                {
+                  kind: "brazo",
+                  x: 0.54,
+                  y: 0.64,
+                  w: 0.2,
+                  d: 0.2,
+                  depth: proj(gx + 0.64, gy + 0.74, 0).y,
+                },
+              ].sort((a, b) => a.depth - b.depth);
 
-                if (!sinEnergia) {
-                  for (let s = 0; s < 3; s++) {
-                    const fase = ((t * 0.65 + s * 0.33 + gx * 0.17) % 1);
-                    const sx =
-                      boca.x + Math.sin(t * 2.1 + s * 1.4) * 3.5 * esc + fase * 5 * esc;
-                    const sy = boca.y - (3 + fase * 16) * esc;
-                    const sr = (2.2 + fase * 3.4) * esc;
-                    c2d.fillStyle = `rgba(203, 213, 225, ${(
-                      (1 - fase) *
-                      0.45
-                    ).toFixed(2)})`;
-                    c2d.beginPath();
-                    c2d.arc(sx, sy, sr, 0, Math.PI * 2);
-                    c2d.fill();
+              for (const pf of partesFab) {
+                if (pf.kind === "nave") {
+                  drawIsoBox(
+                    c2d,
+                    gx + pf.x,
+                    gy + pf.y,
+                    pf.w,
+                    pf.d,
+                    14 * esc,
+                    "#94a3b8",
+                    "#475569",
+                    "#334155",
+                    5 * esc,
+                    proj
+                  );
+                  // Franja naranja industrial y luz ámbar parpadeante en el techo
+                  drawIsoBox(
+                    c2d,
+                    gx + 0.2,
+                    gy + 0.22,
+                    0.36,
+                    0.38,
+                    4 * esc,
+                    "#ea580c",
+                    "#c2410c",
+                    "#9a3412",
+                    19 * esc,
+                    proj
+                  );
+                  const estFab = obtenerEstadoFabrica(res);
+                  const fabParada = estFab.detenida;
+                  const luzFab = proj(gx + 0.38, gy + 0.41, 25 * esc);
+                  c2d.fillStyle = fabParada
+                    ? blink
+                      ? "#f87171"
+                      : "#7f1d1d"
+                    : blink
+                    ? "#fbbf24"
+                    : "#78350f";
+                  c2d.beginPath();
+                  c2d.arc(luzFab.x, luzFab.y, 2.8 * esc, 0, Math.PI * 2);
+                  c2d.fill();
+                } else if (pf.kind === "chimenea") {
+                  const estFab = obtenerEstadoFabrica(res);
+                  const fabParada = estFab.detenida;
+                  drawIsoBox(
+                    c2d,
+                    gx + pf.x,
+                    gy + pf.y,
+                    pf.w,
+                    pf.d,
+                    24 * esc,
+                    "#64748b",
+                    "#334155",
+                    "#1e293b",
+                    5 * esc,
+                    proj,
+                    "#f97316"
+                  );
+                  const boca = proj(gx + 0.73, gy + 0.27, 29 * esc);
+                  c2d.fillStyle = "#0f172a";
+                  c2d.beginPath();
+                  c2d.ellipse(boca.x, boca.y, 3.4 * esc, 1.8 * esc, 0, 0, Math.PI * 2);
+                  c2d.fill();
+
+                  if (!sinEnergia && !fabParada) {
+                    for (let s = 0; s < 3; s++) {
+                      const fase = ((t * 0.65 + s * 0.33 + gx * 0.17) % 1);
+                      const sx =
+                        boca.x + Math.sin(t * 2.1 + s * 1.4) * 3.5 * esc + fase * 5 * esc;
+                      const sy = boca.y - (3 + fase * 16) * esc;
+                      const sr = (2.2 + fase * 3.4) * esc;
+                      c2d.fillStyle = `rgba(203, 213, 225, ${(
+                        (1 - fase) *
+                        0.45
+                      ).toFixed(2)})`;
+                      c2d.beginPath();
+                      c2d.arc(sx, sy, sr, 0, Math.PI * 2);
+                      c2d.fill();
+                    }
                   }
-                }
-              } else {
-                // Brazo robótico animado sobre pedestal
-                drawIsoBox(
-                  c2d,
-                  gx + 0.58,
-                  gy + 0.62,
-                  0.18,
-                  0.18,
-                  5 * esc,
-                  "#fb923c",
-                  "#c2410c",
-                  "#7c2d12",
-                  5 * esc,
-                  proj
-                );
-                const osc = sinEnergia ? 0 : Math.sin(t * 2.8 + gx + gy);
-                const baseB = proj(gx + 0.67, gy + 0.71, 10 * esc);
-                const codo = proj(
-                  gx + 0.62 + osc * 0.06,
-                  gy + 0.66 - osc * 0.05,
-                  18 * esc
-                );
-                const pinza = proj(
-                  gx + 0.48 + osc * 0.1,
-                  gy + 0.58 + osc * 0.06,
-                  13 * esc
-                );
-                c2d.strokeStyle = "#e2e8f0";
-                c2d.lineWidth = Math.max(1.6, 2.2 * esc);
-                c2d.lineCap = "round";
-                c2d.beginPath();
-                c2d.moveTo(baseB.x, baseB.y);
-                c2d.lineTo(codo.x, codo.y);
-                c2d.lineTo(pinza.x, pinza.y);
-                c2d.stroke();
+                } else {
+                  // Brazo robótico animado sobre pedestal (detenido si falta Metal/espacio)
+                  const estFab = obtenerEstadoFabrica(res);
+                  const fabParada = estFab.detenida;
+                  drawIsoBox(
+                    c2d,
+                    gx + 0.58,
+                    gy + 0.62,
+                    0.18,
+                    0.18,
+                    5 * esc,
+                    "#fb923c",
+                    "#c2410c",
+                    "#7c2d12",
+                    5 * esc,
+                    proj
+                  );
+                  const osc = sinEnergia || fabParada ? 0 : Math.sin(t * 2.8 + gx + gy);
+                  const baseB = proj(gx + 0.67, gy + 0.71, 10 * esc);
+                  const codo = proj(
+                    gx + 0.62 + osc * 0.06,
+                    gy + 0.66 - osc * 0.05,
+                    18 * esc
+                  );
+                  const pinza = proj(
+                    gx + 0.48 + osc * 0.1,
+                    gy + 0.58 + osc * 0.06,
+                    13 * esc
+                  );
+                  c2d.strokeStyle = "#e2e8f0";
+                  c2d.lineWidth = Math.max(1.6, 2.2 * esc);
+                  c2d.lineCap = "round";
+                  c2d.beginPath();
+                  c2d.moveTo(baseB.x, baseB.y);
+                  c2d.lineTo(codo.x, codo.y);
+                  c2d.lineTo(pinza.x, pinza.y);
+                  c2d.stroke();
 
-                c2d.fillStyle = "#f59e0b";
-                c2d.beginPath();
-                c2d.arc(codo.x, codo.y, 2 * esc, 0, Math.PI * 2);
-                c2d.fill();
-                c2d.fillStyle = "#38bdf8";
-                c2d.beginPath();
-                c2d.arc(pinza.x, pinza.y, 1.8 * esc, 0, Math.PI * 2);
-                c2d.fill();
+                  c2d.fillStyle = "#f59e0b";
+                  c2d.beginPath();
+                  c2d.arc(codo.x, codo.y, 2 * esc, 0, Math.PI * 2);
+                  c2d.fill();
+                  c2d.fillStyle = "#38bdf8";
+                  c2d.beginPath();
+                  c2d.arc(pinza.x, pinza.y, 1.8 * esc, 0, Math.PI * 2);
+                  c2d.fill();
+                }
               }
             }
+
+            const estFabBadge = obtenerEstadoFabrica(res);
+            if (!sinEnergia && (estFabBadge.sinMetal || estFabBadge.almacenLleno)) {
+              const badgeP = proj(gx + 0.5, gy + 0.5, 34 * esc);
+              const badgeTxt = estFabBadge.sinMetal ? "SIN METAL" : "COMP. LLENO";
+              const fSize = Math.max(8, Math.round(6.8 * esc));
+              c2d.font = `700 ${fSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+              const txtW = c2d.measureText(badgeTxt).width;
+              const pillW = txtW + 8 * esc;
+              const pillH = fSize + 5 * esc;
+              const bx = badgeP.x - pillW / 2;
+              const by = badgeP.y - pillH / 2;
+              c2d.fillStyle = "rgba(15, 23, 42, 0.9)";
+              c2d.strokeStyle = estFabBadge.sinMetal ? "#fb923c" : "#fbbf24";
+              c2d.lineWidth = 1.2;
+              c2d.beginPath();
+              if (typeof c2d.roundRect === "function") {
+                c2d.roundRect(bx, by, pillW, pillH, 4 * esc);
+              } else {
+                c2d.rect(bx, by, pillW, pillH);
+              }
+              c2d.fill();
+              c2d.stroke();
+              c2d.fillStyle = estFabBadge.sinMetal ? "#fed7aa" : "#fde68a";
+              c2d.textAlign = "center";
+              c2d.textBaseline = "middle";
+              c2d.fillText(badgeTxt, badgeP.x, badgeP.y + 0.5);
+            }
           } else if (tipo === "bienestar") {
-            // Base clínica blanca-azulada
-            drawIsoBox(
-              c2d,
-              gx + 0.08,
-              gy + 0.08,
-              0.84,
-              0.84,
-              5 * esc,
-              "#e2e8f0",
-              "#94a3b8",
-              "#64748b",
-              0,
-              proj,
-              "rgba(52, 211, 153, 0.55)"
-            );
-            drawIsoBox(
-              c2d,
-              gx + 0.16,
-              gy + 0.16,
-              0.68,
-              0.68,
-              7 * esc,
-              "#f8fafc",
-              "#cbd5e1",
-              "#94a3b8",
-              5 * esc,
-              proj
-            );
+            const spNv2 = nivelEd >= 2 ? spritesBienestarNv2[vistaIdx] : null;
+            const usaNv2 = Boolean(spNv2 && spNv2.lista && spNv2.img);
 
-            // Cúpula blanca médica
-            const cCup = proj(gx + 0.5, gy + 0.5, 11 * esc);
-            const rCup = tw * 0.34;
-            const cupGrad = c2d.createRadialGradient(
-              cCup.x - rCup * 0.28,
-              cCup.y - rCup * 0.52,
-              2,
-              cCup.x,
-              cCup.y - rCup * 0.2,
-              rCup
-            );
-            cupGrad.addColorStop(0, "#ffffff");
-            cupGrad.addColorStop(0.6, "#e2e8f0");
-            cupGrad.addColorStop(1, "#94a3b8");
+            if (usaNv2) {
+              tieneSpriteMejorado = true;
+              dibujarSpriteEnCasilla(
+                c2d,
+                spNv2,
+                CONFIG.sprites.bienestarNv2,
+                gx,
+                gy,
+                tw,
+                proj
+              );
+            } else {
+              // Base clínica blanca-azulada (Nivel 1 / respaldo)
+              drawIsoBox(
+                c2d,
+                gx + 0.08,
+                gy + 0.08,
+                0.84,
+                0.84,
+                5 * esc,
+                "#e2e8f0",
+                "#94a3b8",
+                "#64748b",
+                0,
+                proj,
+                "rgba(52, 211, 153, 0.55)"
+              );
+              drawIsoBox(
+                c2d,
+                gx + 0.16,
+                gy + 0.16,
+                0.68,
+                0.68,
+                7 * esc,
+                "#f8fafc",
+                "#cbd5e1",
+                "#94a3b8",
+                5 * esc,
+                proj
+              );
 
-            c2d.fillStyle = cupGrad;
-            c2d.beginPath();
-            c2d.arc(cCup.x, cCup.y, rCup, Math.PI, 0);
-            c2d.ellipse(cCup.x, cCup.y, rCup, rCup * 0.48, 0, 0, Math.PI);
-            c2d.fill();
+              // Cúpula blanca médica
+              const cCup = proj(gx + 0.5, gy + 0.5, 11 * esc);
+              const rCup = tw * 0.34;
+              const cupGrad = c2d.createRadialGradient(
+                cCup.x - rCup * 0.28,
+                cCup.y - rCup * 0.52,
+                2,
+                cCup.x,
+                cCup.y - rCup * 0.2,
+                rCup
+              );
+              cupGrad.addColorStop(0, "#ffffff");
+              cupGrad.addColorStop(0.6, "#e2e8f0");
+              cupGrad.addColorStop(1, "#94a3b8");
 
-            c2d.strokeStyle = "rgba(52, 211, 153, 0.7)";
-            c2d.lineWidth = Math.max(1, 1.2 * esc);
-            c2d.beginPath();
-            c2d.ellipse(cCup.x, cCup.y, rCup, rCup * 0.48, 0, 0, Math.PI * 2);
-            c2d.stroke();
+              c2d.fillStyle = cupGrad;
+              c2d.beginPath();
+              c2d.arc(cCup.x, cCup.y, rCup, Math.PI, 0);
+              c2d.ellipse(cCup.x, cCup.y, rCup, rCup * 0.48, 0, 0, Math.PI);
+              c2d.fill();
 
-            // Cruz luminosa verde en la cúpula
-            const cruzC = proj(gx + 0.5, gy + 0.5, 22 * esc);
-            const pulsoCruz = sinEnergia
-              ? 0.35
-              : 0.78 + 0.22 * Math.sin(t * 3.5);
-            const brazo = 5.2 * esc;
-            const grosor = 2.6 * esc;
-            c2d.save();
-            c2d.globalAlpha = pulsoCruz;
-            c2d.fillStyle = sinEnergia ? "#065f46" : "#10b981";
-            c2d.shadowColor = sinEnergia ? "transparent" : "#34d399";
-            c2d.shadowBlur = 7 * esc;
-            c2d.fillRect(cruzC.x - grosor / 2, cruzC.y - brazo, grosor, brazo * 2);
-            c2d.fillRect(cruzC.x - brazo, cruzC.y - grosor / 2, brazo * 2, grosor);
-            c2d.fillStyle = sinEnergia ? "#34d399" : "#bbf7d0";
-            c2d.fillRect(
-              cruzC.x - grosor * 0.28,
-              cruzC.y - brazo * 0.75,
-              grosor * 0.56,
-              brazo * 1.5
-            );
-            c2d.fillRect(
-              cruzC.x - brazo * 0.75,
-              cruzC.y - grosor * 0.28,
-              brazo * 1.5,
-              grosor * 0.56
-            );
-            c2d.restore();
+              c2d.strokeStyle = "rgba(52, 211, 153, 0.7)";
+              c2d.lineWidth = Math.max(1, 1.2 * esc);
+              c2d.beginPath();
+              c2d.ellipse(cCup.x, cCup.y, rCup, rCup * 0.48, 0, 0, Math.PI * 2);
+              c2d.stroke();
+
+              // Cruz luminosa verde en la cúpula
+              const cruzC = proj(gx + 0.5, gy + 0.5, 22 * esc);
+              const pulsoCruz = sinEnergia
+                ? 0.35
+                : 0.78 + 0.22 * Math.sin(t * 3.5);
+              const brazo = 5.2 * esc;
+              const grosor = 2.6 * esc;
+              c2d.save();
+              c2d.globalAlpha = pulsoCruz;
+              c2d.fillStyle = sinEnergia ? "#065f46" : "#10b981";
+              c2d.shadowColor = sinEnergia ? "transparent" : "#34d399";
+              c2d.shadowBlur = 7 * esc;
+              c2d.fillRect(cruzC.x - grosor / 2, cruzC.y - brazo, grosor, brazo * 2);
+              c2d.fillRect(cruzC.x - brazo, cruzC.y - grosor / 2, brazo * 2, grosor);
+              c2d.fillStyle = sinEnergia ? "#34d399" : "#bbf7d0";
+              c2d.fillRect(
+                cruzC.x - grosor * 0.28,
+                cruzC.y - brazo * 0.75,
+                grosor * 0.56,
+                brazo * 1.5
+              );
+              c2d.fillRect(
+                cruzC.x - brazo * 0.75,
+                cruzC.y - grosor * 0.28,
+                brazo * 1.5,
+                grosor * 0.56
+              );
+              c2d.restore();
+            }
           }
 
-          // Detalle visual dorado para edificios mejorados a Nivel 2
+          // Detalle visual para edificios mejorados (Nivel 2 dorado / Nivel 3 violeta-dorado)
           if (nivelEd >= 2) {
             const g0 = proj(gx + 0.04, gy + 0.04, 1 * esc);
             const g1 = proj(gx + 0.96, gy + 0.04, 1 * esc);
             const g2 = proj(gx + 0.96, gy + 0.96, 1 * esc);
             const g3 = proj(gx + 0.04, gy + 0.96, 1 * esc);
-            c2d.strokeStyle = "rgba(251, 191, 36, 0.92)";
-            c2d.lineWidth = Math.max(1.4, 2 * esc);
+            c2d.strokeStyle =
+              nivelEd >= 3
+                ? "rgba(192, 132, 252, 0.92)"
+                : "rgba(251, 191, 36, 0.86)";
+            c2d.lineWidth = Math.max(1.3, 1.8 * esc);
             c2d.beginPath();
             c2d.moveTo(g0.x, g0.y);
             c2d.lineTo(g1.x, g1.y);
@@ -5615,20 +6673,22 @@
             c2d.closePath();
             c2d.stroke();
 
-            // Antena/baliza dorada adicional en una esquina
-            const antB = proj(gx + 0.84, gy + 0.18, 6 * esc);
-            const antT = proj(gx + 0.84, gy + 0.18, 28 * esc);
-            c2d.strokeStyle = "#fcd34d";
-            c2d.lineWidth = Math.max(1.1, 1.5 * esc);
-            c2d.beginPath();
-            c2d.moveTo(antB.x, antB.y);
-            c2d.lineTo(antT.x, antT.y);
-            c2d.stroke();
+            if (!tieneSpriteMejorado) {
+              // Antena/baliza dorada adicional solo cuando aún no hay sprite mejorado
+              const antB = proj(gx + 0.84, gy + 0.18, 6 * esc);
+              const antT = proj(gx + 0.84, gy + 0.18, 28 * esc);
+              c2d.strokeStyle = "#fcd34d";
+              c2d.lineWidth = Math.max(1.1, 1.5 * esc);
+              c2d.beginPath();
+              c2d.moveTo(antB.x, antB.y);
+              c2d.lineTo(antT.x, antT.y);
+              c2d.stroke();
 
-            c2d.fillStyle = blink ? "#fef08a" : "#f59e0b";
-            c2d.beginPath();
-            c2d.arc(antT.x, antT.y, 2.5 * esc, 0, Math.PI * 2);
-            c2d.fill();
+              c2d.fillStyle = blink ? "#fef08a" : "#f59e0b";
+              c2d.beginPath();
+              c2d.arc(antT.x, antT.y, 2.5 * esc, 0, Math.PI * 2);
+              c2d.fill();
+            }
           }
 
           // Indicador flotante de alerta si falta energía
@@ -5654,23 +6714,119 @@
           const lim = obtenerLimitesPlataforma();
           const dockGy = lim.minIdx - 0.88;
           const dockGx = 4.0;
+          const durAprox = CONFIG.transbordador.duracionAproximacionSeg;
+          const enAprox =
+            tb.estado === "EN_RUTA" && tb.tiempoRestante <= durAprox;
 
-          if (tb.estado === "ATRACADO") {
-            const vistaIdx =
-              ((Math.round(camRuntime.anguloActual / 90) % 4) + 4) % 4;
-            const sprite = spritesTransbordador[vistaIdx];
-            if (sprite && sprite.lista && sprite.img) {
+          if (tb.estado !== "ATRACADO" && !enAprox) return;
+
+          const vistaIdx =
+            ((Math.round(camRuntime.anguloActual / 90) % 4) + 4) % 4;
+          const spriteDocked = spritesTransbordador[vistaIdx];
+          const spriteAprox = spritesTransbordadorAtracando[vistaIdx];
+          const tieneDocked = Boolean(
+            spriteDocked && spriteDocked.lista && spriteDocked.img
+          );
+          const tieneAprox = Boolean(
+            spriteAprox && spriteAprox.lista && spriteAprox.img
+          );
+
+          if (tb.estado === "ATRACADO" && tieneDocked) {
+            dibujarSpriteEnCasilla(
+              ctx,
+              spriteDocked,
+              CONFIG.sprites.transbordador,
+              3.5,
+              dockGy - 0.5,
+              tw,
+              isoEn
+            );
+            return;
+          }
+
+          if (enAprox && (tieneAprox || tieneDocked)) {
+            // Aproximación continua con el sprite de atraque hasta acoplar suavemente en el muelle
+            const progreso = Math.max(
+              0,
+              Math.min(1, 1 - tb.tiempoRestante / durAprox)
+            );
+            const eased = 1 - Math.pow(1 - progreso, 3);
+            const gySprite = dockGy - 0.5 - 6.5 * (1 - eased);
+            const zLiftPx = 54 * (1 - eased) * zoom;
+            const alphaIn = Math.min(1, progreso / 0.14);
+            const escalaSprite = 0.8 + 0.2 * eased;
+            const projLift = (gx, gy, gz = 0) => isoEn(gx, gy, gz + zLiftPx);
+
+            ctx.save();
+            // Sombra proyectada en el plano de atraque
+            const sh = isoEn(dockGx, gySprite + 0.5, 0);
+            ctx.globalAlpha = alphaIn * (0.14 + 0.3 * eased);
+            ctx.fillStyle = "#020617";
+            ctx.beginPath();
+            ctx.ellipse(
+              sh.x,
+              sh.y,
+              16 * esc * escalaSprite,
+              8 * esc * escalaSprite,
+              0,
+              0,
+              Math.PI * 2
+            );
+            ctx.fill();
+
+            if (tieneAprox && tieneDocked) {
+              const tBlend = Math.max(0, Math.min(1, (progreso - 0.84) / 0.16));
+              const blend = tBlend * tBlend * (3 - 2 * tBlend);
+
+              if (blend < 0.99) {
+                ctx.globalAlpha = alphaIn * (1 - blend);
+                dibujarSpriteEnCasilla(
+                  ctx,
+                  spriteAprox,
+                  CONFIG.sprites.transbordadorAtracando,
+                  3.5,
+                  gySprite,
+                  tw * escalaSprite,
+                  projLift
+                );
+              }
+              if (blend > 0.01) {
+                ctx.globalAlpha = alphaIn * blend;
+                dibujarSpriteEnCasilla(
+                  ctx,
+                  spriteDocked,
+                  CONFIG.sprites.transbordador,
+                  3.5,
+                  gySprite,
+                  tw * escalaSprite,
+                  projLift
+                );
+              }
+            } else if (tieneAprox) {
+              ctx.globalAlpha = alphaIn;
               dibujarSpriteEnCasilla(
                 ctx,
-                sprite,
+                spriteAprox,
+                CONFIG.sprites.transbordadorAtracando,
+                3.5,
+                gySprite,
+                tw * escalaSprite,
+                projLift
+              );
+            } else {
+              ctx.globalAlpha = alphaIn;
+              dibujarSpriteEnCasilla(
+                ctx,
+                spriteDocked,
                 CONFIG.sprites.transbordador,
                 3.5,
-                dockGy - 0.5,
-                tw,
-                isoEn
+                gySprite,
+                tw * escalaSprite,
+                projLift
               );
-              return;
             }
+            ctx.restore();
+            return;
           }
 
           let gyNav = null;
@@ -5680,8 +6836,8 @@
           if (tb.estado === "ATRACADO") {
             gyNav = dockGy;
             gzNav = 5 + Math.sin(t * 2.5) * 1.2;
-          } else if (tb.estado === "EN_RUTA" && tb.tiempoRestante <= 6) {
-            const progreso = 1 - tb.tiempoRestante / 6;
+          } else if (enAprox) {
+            const progreso = 1 - tb.tiempoRestante / durAprox;
             const eased = 1 - Math.pow(1 - progreso, 3);
             gyNav = dockGy - 9 * (1 - eased);
             gzNav = 5 + 34 * (1 - eased);
@@ -5824,8 +6980,14 @@
             }
           }
 
-          // 2. Transbordador principal de carga en aproximación sobrevuela la estación
-          if (state.transbordador.estado !== "ATRACADO") {
+          // 2. Transbordador principal de carga en aproximación alta sobrevuela la estación
+          const tb = state.transbordador;
+          const durAprox = CONFIG.transbordador.duracionAproximacionSeg;
+          const enAproximacionFinal =
+            tb.estado === "EN_RUTA" &&
+            tb.tiempoRestante <= durAprox &&
+            1 - tb.tiempoRestante / durAprox >= 0.72;
+          if (tb.estado !== "ATRACADO" && !enAproximacionFinal) {
             dibujarNaveTransbordador(t);
           }
         }
@@ -5914,7 +7076,7 @@
             }
           }
 
-          if (!pausado && state) {
+          if (!simulacionEnPausa() && state) {
             const simDt = dt * velocidad;
             state.tiempoJuegoSeg = (state.tiempoJuegoSeg || 0) + simDt;
 
@@ -5942,7 +7104,9 @@
                 tb.tiempoRestante = CONFIG.transbordador.duracionAtracadoSeg;
                 AudioFX.transbordador();
                 mostrarToast(
-                  "¡Transbordador atracado! Tienes 30s para comprar piezas",
+                  `¡${obtenerNombreTransbordador(
+                    tb.numero
+                  )} atracado! Tienes 30s para comprar piezas`,
                   "warn"
                 );
                 guardarEstado();
@@ -6459,9 +7623,28 @@
               state.modoLibre = true;
               document.getElementById("modal-victory").classList.remove("open");
               pausado = false;
+              establecerPausaManual(false);
               guardarEstado();
               actualizarHUD(true);
               mostrarToast("Modo libre activado · Sin más metas", "success");
+            });
+
+          // Botón de pausa manual
+          const alternarPausaManual = () => {
+            if (pausado) return;
+            AudioFX.tap();
+            establecerPausaManual(!pausaManual);
+          };
+          document
+            .getElementById("btn-pause")
+            .addEventListener("click", alternarPausaManual);
+          document
+            .getElementById("pause-stage-banner")
+            .addEventListener("click", () => {
+              if (pausaManual) {
+                AudioFX.tap();
+                establecerPausaManual(false);
+              }
             });
 
           // Botón de velocidad 1x / 2x
@@ -6555,6 +7738,11 @@
               descEl.textContent =
                 "Existe una partida guardada. Si continúas, se sobrescribirá tu estación actual.";
               confirmBtn.textContent = "Nueva partida";
+            } else if (modo === "borrar_cuenta") {
+              titleEl.textContent = "¿Borrar mi cuenta de juego?";
+              descEl.textContent =
+                "Se eliminarán tu perfil, tu partida en la nube y tu registro del Salón de la fama. Podrás seguir jugando sin cuenta.";
+              confirmBtn.textContent = "Borrar cuenta";
             } else {
               titleEl.textContent = "¿Reiniciar estación?";
               descEl.textContent =
@@ -6581,8 +7769,12 @@
 
           document
             .getElementById("btn-reset-confirm")
-            .addEventListener("click", () => {
+            .addEventListener("click", async () => {
               document.getElementById("modal-reset").classList.remove("open");
+              if (accionConfirmar === "borrar_cuenta") {
+                await borrarCuentaDeJuego();
+                return;
+              }
               document.getElementById("modal-levelup").classList.remove("open");
               document.getElementById("modal-goal").classList.remove("open");
               document.getElementById("modal-victory").classList.remove("open");
@@ -6593,11 +7785,14 @@
               sincronizarCamaraDesdeEstado();
               recalcularObjetivoEscala(true);
               guardarEstado();
+              guardarEnNube({ forzar: true });
               actualizarHUD(true);
               if (accionConfirmar === "nueva_partida") {
                 overlay.classList.add("hidden");
                 pausado = false;
+                establecerPausaManual(false);
               } else {
+                establecerPausaManual(false);
                 mostrarToast("Estación reiniciada", "success");
               }
             });
@@ -6612,6 +7807,7 @@
             overlay.classList.add("hidden");
             sincronizarCamaraDesdeEstado();
             recalcularObjetivoEscala(true);
+            establecerPausaManual(false);
             if (state.victoriaAlcanzada && !state.modoLibre) {
               abrirPantallaVictoria();
             } else {
@@ -6633,142 +7829,1037 @@
             sincronizarCamaraDesdeEstado();
             recalcularObjetivoEscala(true);
             guardarEstado();
+            guardarEnNube({ forzar: true });
             overlay.classList.add("hidden");
             pausado = false;
+            establecerPausaManual(false);
             actualizarHUD(true);
+          });
+
+          // Eventos de cuenta Firebase y Salón de la fama
+          document
+            .getElementById("btn-google-login")
+            .addEventListener("click", () => {
+              AudioFX.tap();
+              iniciarSesionGoogle();
+            });
+
+          document
+            .getElementById("btn-google-logout")
+            .addEventListener("click", () => {
+              AudioFX.tap();
+              cerrarSesionGoogle();
+            });
+
+          document
+            .getElementById("btn-delete-account")
+            .addEventListener("click", () => {
+              AudioFX.tap();
+              abrirConfirmacion("borrar_cuenta");
+            });
+
+          document
+            .getElementById("btn-save-nickname")
+            .addEventListener("click", () => {
+              AudioFX.tap();
+              guardarApodoInicial();
+            });
+
+          document
+            .getElementById("input-nickname")
+            .addEventListener("keydown", (ev) => {
+              if (ev.key === "Enter") {
+                ev.preventDefault();
+                guardarApodoInicial();
+              }
+            });
+
+          document
+            .getElementById("btn-cancel-nickname")
+            .addEventListener("click", () => {
+              document.getElementById("modal-nickname").classList.remove("open");
+              cerrarSesionGoogle({ silencioso: true });
+            });
+
+          document
+            .getElementById("btn-keep-local")
+            .addEventListener("click", () => {
+              AudioFX.tap();
+              prepararConfirmacionConflicto("local");
+            });
+
+          document
+            .getElementById("btn-keep-cloud")
+            .addEventListener("click", () => {
+              AudioFX.tap();
+              prepararConfirmacionConflicto("nube");
+            });
+
+          document
+            .getElementById("btn-conflict-cancel")
+            .addEventListener("click", () => {
+              AudioFX.tap();
+              restablecerConfirmacionConflicto();
+            });
+
+          document
+            .getElementById("btn-conflict-confirm")
+            .addEventListener("click", () => {
+              AudioFX.tap();
+              if (eleccionConflictoPendiente) {
+                resolverConflictoNube(eleccionConflictoPendiente);
+              }
+            });
+
+          document
+            .getElementById("btn-hall-of-fame")
+            .addEventListener("click", () => {
+              AudioFX.tap();
+              abrirSalonDeLaFama();
+            });
+
+          document
+            .getElementById("close-ranking")
+            .addEventListener("click", () => {
+              document.getElementById("modal-ranking").classList.remove("open");
+            });
+
+          document
+            .getElementById("btn-ranking-ok")
+            .addEventListener("click", () => {
+              document.getElementById("modal-ranking").classList.remove("open");
+            });
+
+          window.addEventListener("online", () => {
+            actualizarIndicadorNube();
+            registrarRankingPendienteSiAplica();
+            guardarEnNube();
+          });
+
+          window.addEventListener("offline", () => {
+            actualizarIndicadorNube();
+          });
+
+          window.addEventListener("pagehide", () => {
+            guardarEstado();
+            guardarEnNube();
+          });
+
+          document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "hidden") {
+              guardarEstado();
+              guardarEnNube();
+            }
           });
         }
 
-        function crearIconoPngPwa(tam, maskable = false) {
-          const c = document.createElement("canvas");
-          c.width = tam;
-          c.height = tam;
-          const g = c.getContext("2d");
-          const pad = maskable ? tam * 0.16 : tam * 0.08;
-          const cx = tam * 0.5;
-          const cy = tam * 0.5;
-          const r = tam * 0.5 - pad;
-
-          g.fillStyle = "#060b16";
-          g.fillRect(0, 0, tam, tam);
-
-          const aura = g.createRadialGradient(cx, cy, r * 0.1, cx, cy, r * 1.15);
-          aura.addColorStop(0, "rgba(56, 189, 248, 0.28)");
-          aura.addColorStop(1, "rgba(6, 11, 22, 0)");
-          g.fillStyle = aura;
-          g.fillRect(0, 0, tam, tam);
-
-          g.save();
-          g.translate(cx, cy);
-          g.rotate(-0.36);
-          g.strokeStyle = "#38bdf8";
-          g.lineWidth = Math.max(2, tam * 0.036);
-          g.beginPath();
-          g.ellipse(0, 0, r * 0.88, r * 0.42, 0, 0, Math.PI * 2);
-          g.stroke();
-          g.restore();
-
-          const dx = r * 0.52;
-          const dy = r * 0.3;
-          const th = r * 0.18;
-          g.fillStyle = "#1e293b";
-          g.strokeStyle = "#7dd3fc";
-          g.lineWidth = Math.max(1.5, tam * 0.02);
-          g.beginPath();
-          g.moveTo(cx, cy - dy - th * 0.4);
-          g.lineTo(cx + dx, cy - th * 0.4);
-          g.lineTo(cx, cy + dy - th * 0.4);
-          g.lineTo(cx - dx, cy - th * 0.4);
-          g.closePath();
-          g.fill();
-          g.stroke();
-
-          g.fillStyle = "#0f172a";
-          g.beginPath();
-          g.moveTo(cx, cy + dy - th * 0.4);
-          g.lineTo(cx + dx, cy - th * 0.4);
-          g.lineTo(cx + dx, cy + th * 0.7);
-          g.lineTo(cx, cy + dy + th * 0.7);
-          g.closePath();
-          g.fill();
-
-          g.fillStyle = "#17233a";
-          g.beginPath();
-          g.moveTo(cx - dx, cy - th * 0.4);
-          g.lineTo(cx, cy + dy - th * 0.4);
-          g.lineTo(cx, cy + dy + th * 0.7);
-          g.lineTo(cx - dx, cy + th * 0.7);
-          g.closePath();
-          g.fill();
-
-          g.fillStyle = "#f59e0b";
-          g.beginPath();
-          g.arc(cx, cy - th * 0.4, r * 0.12, 0, Math.PI * 2);
-          g.fill();
-
-          return c.toDataURL("image/png");
+        function registrarServiceWorker() {
+          if (!("serviceWorker" in navigator)) return;
+          const registrar = () => {
+            navigator.serviceWorker.register("/sw.js").catch(() => {});
+          };
+          if (document.readyState === "complete") {
+            registrar();
+          } else {
+            window.addEventListener("load", registrar, { once: true });
+          }
         }
 
-        function registrarManifiestoPWA() {
-          try {
-            const icon180 = crearIconoPngPwa(180, false);
-            const icon192 = crearIconoPngPwa(192, false);
-            const icon512 = crearIconoPngPwa(512, false);
-            const icon512Mask = crearIconoPngPwa(512, true);
+        /* =========================================================
+           9. FIREBASE (AUTHENTICATION, FIRESTORE, NUBE Y RANKING)
+           ========================================================= */
+        const FIREBASE_CDN = {
+          app: "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js",
+          auth: "https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js",
+          firestore:
+            "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js",
+        };
 
-            const appleLink = document.getElementById("pwa-apple-icon");
-            if (appleLink) appleLink.href = icon180;
+        let fbSdk = null;
+        let fbApp = null;
+        let fbAuth = null;
+        let fbDb = null;
+        let fbInitPromise = null;
+        let usuarioActual = null;
+        let perfilNube = null;
+        let conflictoNubePendiente = null;
+        let conflictoLocalPendiente = null;
+        let conflictoNubeActivo = false;
+        let eleccionConflictoPendiente = null;
+        let ultimaPartidaNubeJson = "";
+        let timerGuardadoNube = null;
 
-            const baseUrl = window.location.href.split("#")[0];
-            const scopeUrl = new URL(".", window.location.href).href;
-            const manifest = {
-              id: baseUrl,
-              name: "Órbita 8",
-              short_name: "Órbita 8",
-              description:
-                "Prototipo de city builder orbital en cuadrícula 8x8 para móvil vertical.",
-              start_url: baseUrl,
-              scope: scopeUrl,
-              display: "fullscreen",
-              orientation: "portrait",
-              theme_color: "#060b16",
-              background_color: "#060b16",
-              icons: [
-                {
-                  src: icon192,
-                  sizes: "192x192",
-                  type: "image/png",
-                  purpose: "any",
-                },
-                {
-                  src: icon512,
-                  sizes: "512x512",
-                  type: "image/png",
-                  purpose: "any",
-                },
-                {
-                  src: icon512Mask,
-                  sizes: "512x512",
-                  type: "image/png",
-                  purpose: "maskable",
-                },
-              ],
+        function firebaseEstaConfigurado() {
+          return (
+            Boolean(firebaseConfig) &&
+            typeof firebaseConfig.apiKey === "string" &&
+            firebaseConfig.apiKey.trim() !== "" &&
+            firebaseConfig.apiKey !== "TU_API_KEY" &&
+            typeof firebaseConfig.projectId === "string" &&
+            firebaseConfig.projectId.trim() !== "" &&
+            firebaseConfig.projectId !== "tu-proyecto"
+          );
+        }
+
+        async function asegurarFirebase() {
+          if (!firebaseEstaConfigurado()) return false;
+          if (fbDb && fbAuth && fbSdk) return true;
+          if (fbInitPromise) return fbInitPromise;
+
+          fbInitPromise = (async () => {
+            try {
+              const [appMod, authMod, fsMod] = await Promise.all([
+                import(/* @vite-ignore */ FIREBASE_CDN.app),
+                import(/* @vite-ignore */ FIREBASE_CDN.auth),
+                import(/* @vite-ignore */ FIREBASE_CDN.firestore),
+              ]);
+              fbSdk = { ...appMod, ...authMod, ...fsMod };
+              fbApp =
+                appMod.getApps().length > 0
+                  ? appMod.getApp()
+                  : appMod.initializeApp(firebaseConfig);
+              fbAuth = authMod.getAuth(fbApp);
+              fbDb = fsMod.getFirestore(fbApp);
+
+              authMod.onAuthStateChanged(fbAuth, manejarCambioSesion);
+              iniciarTimerGuardadoNube();
+              return true;
+            } catch (_) {
+              fbInitPromise = null;
+              return false;
+            }
+          })();
+
+          return fbInitPromise;
+        }
+
+        function iniciarTimerGuardadoNube() {
+          if (timerGuardadoNube) clearInterval(timerGuardadoNube);
+          timerGuardadoNube = setInterval(() => {
+            guardarEnNube();
+          }, CONFIG.guardadoNubeIntervaloSeg * 1000);
+        }
+
+        function actualizarBotonesInicio() {
+          const guardado = cargarEstado();
+          const btnContinue = document.getElementById("btn-start-continue");
+          const btnNew = document.getElementById("btn-start-new");
+          if (guardado) {
+            btnContinue.style.display = "block";
+            btnNew.className = "btn-secondary";
+            btnNew.textContent = "Nueva partida";
+          } else {
+            btnContinue.style.display = "none";
+            btnNew.className = "btn-primary";
+            btnNew.textContent = "Comenzar misión";
+          }
+        }
+
+        let estadoSyncNube = "ok"; // "ok" | "guardando" | "pendiente" | "error"
+
+        function actualizarIndicadorNube(nuevoEstado = null) {
+          if (nuevoEstado) estadoSyncNube = nuevoEstado;
+          const badge = document.getElementById("hud-cloud-badge");
+          if (!badge) return;
+
+          if (!usuarioActual || !perfilNube || !perfilNube.apodo) {
+            badge.style.display = "none";
+            return;
+          }
+
+          badge.style.display = "inline-flex";
+          if (!navigator.onLine) {
+            badge.className = "cloud-badge tabular offline";
+            badge.textContent = "Sin red";
+          } else if (estadoSyncNube === "guardando") {
+            badge.className = "cloud-badge tabular syncing";
+            badge.textContent = "Sinc...";
+          } else if (estadoSyncNube === "error") {
+            badge.className = "cloud-badge tabular error";
+            badge.textContent = "Nube !";
+          } else if (state && state.rankingPendiente) {
+            badge.className = "cloud-badge tabular pending";
+            badge.textContent = "Pendiente";
+          } else {
+            badge.className = "cloud-badge tabular ok";
+            badge.textContent = "Nube ✓";
+          }
+        }
+
+        function actualizarUICuenta() {
+          const btnLogin = document.getElementById("btn-google-login");
+          const userPanel = document.getElementById("cloud-user-panel");
+          const apodoEl = document.getElementById("cloud-user-apodo");
+          const syncEl = document.getElementById("cloud-sync-label");
+
+          if (usuarioActual && perfilNube && perfilNube.apodo) {
+            btnLogin.style.display = "none";
+            userPanel.style.display = "flex";
+            apodoEl.textContent = perfilNube.apodo;
+            syncEl.textContent = navigator.onLine
+              ? "Nube activa"
+              : "Sin conexión";
+          } else {
+            btnLogin.style.display = "block";
+            userPanel.style.display = "none";
+            apodoEl.textContent = "";
+          }
+          actualizarIndicadorNube();
+        }
+
+        function normalizarTextoProhibido(texto) {
+          return texto
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+        }
+
+        function validarApodo(valorCrudo) {
+          const apodo = String(valorCrudo || "")
+            .trim()
+            .replace(/\s+/g, " ");
+          if (
+            apodo.length < CONFIG.apodoMin ||
+            apodo.length > CONFIG.apodoMax
+          ) {
+            return {
+              ok: false,
+              apodo,
+              error: `Debe tener entre ${CONFIG.apodoMin} y ${CONFIG.apodoMax} caracteres.`,
             };
+          }
+          const regex = /^[a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ ]+$/;
+          if (!regex.test(apodo)) {
+            return {
+              ok: false,
+              apodo,
+              error: "Solo se permiten letras, números y espacios.",
+            };
+          }
+          const norm = normalizarTextoProhibido(apodo);
+          for (const palabra of CONFIG.palabrasProhibidas) {
+            const pNorm = normalizarTextoProhibido(String(palabra || "").trim());
+            if (pNorm && norm.includes(pNorm)) {
+              return {
+                ok: false,
+                apodo,
+                error: "Ese apodo contiene una palabra no permitida.",
+              };
+            }
+          }
+          return { ok: true, apodo, error: "" };
+        }
 
-            const manifestLink = document.getElementById("pwa-manifest");
-            if (manifestLink && typeof Blob !== "undefined") {
-              const blob = new Blob([JSON.stringify(manifest)], {
-                type: "application/manifest+json",
-              });
-              manifestLink.href = URL.createObjectURL(blob);
+        function huellaPartida(st) {
+          if (!st) return "";
+          return JSON.stringify({
+            colonos: st.colonos,
+            nivel: st.nivel,
+            creditos: st.creditos,
+            metal: st.metal,
+            componentes: st.componentes,
+            tiempoJuegoSeg: Math.round(st.tiempoJuegoSeg || 0),
+            victoriaAlcanzada: Boolean(st.victoriaAlcanzada),
+            modoLibre: Boolean(st.modoLibre),
+            grid: st.grid,
+          });
+        }
+
+        function resumenPartidaTexto(st) {
+          if (!st) return "Sin datos";
+          return `Nivel ${st.nivel} · ${st.colonos} colonos · Tiempo ${formatearTiempoJuego(
+            st.tiempoJuegoSeg || 0
+          )}`;
+        }
+
+        function formatearFechaHoraGuardado(ms) {
+          if (!Number.isFinite(ms) || ms <= 0) {
+            return "Sin fecha registrada";
+          }
+          try {
+            return new Date(ms).toLocaleString("es-ES", {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+          } catch (_) {
+            return new Date(ms).toLocaleString();
+          }
+        }
+
+        function contarEdificiosEnGrid(st) {
+          if (!st || !Array.isArray(st.grid)) return 0;
+          let total = 0;
+          for (let r = 0; r < st.grid.length; r++) {
+            const row = st.grid[r];
+            if (!Array.isArray(row)) continue;
+            for (let c = 0; c < row.length; c++) {
+              if (row[c]) total++;
+            }
+          }
+          return total;
+        }
+
+        function determinarPartidaRecomendada(localSt, cloudSt) {
+          const vicL = localSt.victoriaAlcanzada ? 1 : 0;
+          const vicC = cloudSt.victoriaAlcanzada ? 1 : 0;
+          if (vicL !== vicC) return vicL > vicC ? "local" : "nube";
+
+          const colL = Number(localSt.colonos || 0);
+          const colC = Number(cloudSt.colonos || 0);
+          if (colL !== colC) return colL > colC ? "local" : "nube";
+
+          const nivL = Number(localSt.nivel || 1);
+          const nivC = Number(cloudSt.nivel || 1);
+          if (nivL !== nivC) return nivL > nivC ? "local" : "nube";
+
+          const tL = Number(localSt.tiempoJuegoSeg || 0);
+          const tC = Number(cloudSt.tiempoJuegoSeg || 0);
+          if (Math.abs(tL - tC) >= 0.5) return tL > tC ? "local" : "nube";
+
+          const edL = contarEdificiosEnGrid(localSt);
+          const edC = contarEdificiosEnGrid(cloudSt);
+          if (edL !== edC) return edL > edC ? "local" : "nube";
+
+          const gL = Number(localSt.guardadoEnMs || 0);
+          const gC = Number(cloudSt.guardadoEnMs || 0);
+          if (gL !== gC) return gL > gC ? "local" : "nube";
+
+          return "local";
+        }
+
+        function restablecerConfirmacionConflicto() {
+          eleccionConflictoPendiente = null;
+          const warnEl = document.getElementById("conflict-replace-warning");
+          if (warnEl) {
+            warnEl.textContent = "La partida que no elijas se reemplazará.";
+          }
+          const chooseRow = document.getElementById("conflict-actions-choose");
+          const confirmRow = document.getElementById("conflict-actions-confirm");
+          if (chooseRow) chooseRow.style.display = "flex";
+          if (confirmRow) confirmRow.style.display = "none";
+        }
+
+        function prepararConfirmacionConflicto(eleccion) {
+          eleccionConflictoPendiente = eleccion;
+          const warnEl = document.getElementById("conflict-replace-warning");
+          if (warnEl) {
+            warnEl.textContent =
+              eleccion === "local"
+                ? "Se reemplazará la partida en la nube por la partida local."
+                : "Se reemplazará la partida local por la partida en la nube.";
+          }
+          const chooseRow = document.getElementById("conflict-actions-choose");
+          const confirmRow = document.getElementById("conflict-actions-confirm");
+          if (chooseRow) chooseRow.style.display = "none";
+          if (confirmRow) confirmRow.style.display = "grid";
+        }
+
+        async function manejarCambioSesion(user) {
+          usuarioActual = user || null;
+          perfilNube = null;
+          conflictoNubePendiente = null;
+          conflictoLocalPendiente = null;
+          conflictoNubeActivo = false;
+          eleccionConflictoPendiente = null;
+          ultimaPartidaNubeJson = "";
+
+          if (!usuarioActual) {
+            document
+              .getElementById("modal-cloud-conflict")
+              .classList.remove("open");
+            actualizarUICuenta();
+            return;
+          }
+
+          try {
+            const ref = fbSdk.doc(fbDb, "users", usuarioActual.uid);
+            const snap = await fbSdk.getDoc(ref);
+
+            if (!snap.exists() || !snap.data()?.apodo) {
+              const input = document.getElementById("input-nickname");
+              const errEl = document.getElementById("nickname-error");
+              input.value = "";
+              errEl.textContent = "";
+              document.getElementById("modal-nickname").classList.add("open");
+              actualizarUICuenta();
+              return;
+            }
+
+            const data = snap.data();
+            perfilNube = {
+              apodo: String(data.apodo),
+              mejorTiempoSeg:
+                typeof data.mejorTiempoSeg === "number"
+                  ? data.mejorTiempoSeg
+                  : null,
+            };
+            actualizarUICuenta();
+
+            const localSaved = cargarEstado();
+            let cloudParsed = null;
+            if (typeof data.partida === "string" && data.partida.trim() !== "") {
+              ultimaPartidaNubeJson = data.partida;
+              try {
+                cloudParsed = normalizarEstadoCargado(JSON.parse(data.partida));
+              } catch (_) {
+                cloudParsed = null;
+              }
+            }
+
+            if (localSaved && cloudParsed) {
+              if (huellaPartida(localSaved) === huellaPartida(cloudParsed)) {
+                registrarRankingPendienteSiAplica();
+              } else {
+                const mismoNivel =
+                  Number(localSaved.nivel || 1) ===
+                  Number(cloudParsed.nivel || 1);
+                const mismosColonos =
+                  Number(localSaved.colonos || 0) ===
+                  Number(cloudParsed.colonos || 0);
+                const tLocal = Number(localSaved.tiempoJuegoSeg || 0);
+                const tNube = Number(cloudParsed.tiempoJuegoSeg || 0);
+                const difTiempo = Math.abs(tLocal - tNube);
+
+                if (
+                  mismoNivel &&
+                  mismosColonos &&
+                  difTiempo < CONFIG.toleranciaConflictoSeg
+                ) {
+                  // Resolución automática silenciosa: conserva la de mayor tiempo de juego
+                  const ganaNube =
+                    tNube > tLocal ||
+                    (tNube === tLocal &&
+                      Number(cloudParsed.guardadoEnMs || 0) >
+                        Number(localSaved.guardadoEnMs || 0));
+                  if (ganaNube) {
+                    aplicarEstadoDesdeNube(cloudParsed);
+                  } else {
+                    state = localSaved;
+                    sincronizarCamaraDesdeEstado();
+                    recalcularObjetivoEscala(true);
+                    actualizarBotonesInicio();
+                    actualizarHUD(true);
+                    await guardarEnNube({ forzar: true });
+                  }
+                  registrarRankingPendienteSiAplica();
+                } else {
+                  conflictoNubePendiente = cloudParsed;
+                  conflictoLocalPendiente = localSaved;
+                  conflictoNubeActivo = true;
+                  const recomendada = determinarPartidaRecomendada(
+                    localSaved,
+                    cloudParsed
+                  );
+                  document
+                    .getElementById("conflict-card-local")
+                    .classList.toggle("recommended", recomendada === "local");
+                  document
+                    .getElementById("conflict-card-cloud")
+                    .classList.toggle("recommended", recomendada === "nube");
+
+                  document.getElementById(
+                    "conflict-local-summary"
+                  ).textContent = resumenPartidaTexto(localSaved);
+                  document.getElementById("conflict-local-date").textContent =
+                    `Último guardado: ${formatearFechaHoraGuardado(
+                      localSaved.guardadoEnMs
+                    )}`;
+                  document.getElementById(
+                    "conflict-cloud-summary"
+                  ).textContent = resumenPartidaTexto(cloudParsed);
+                  document.getElementById("conflict-cloud-date").textContent =
+                    `Último guardado: ${formatearFechaHoraGuardado(
+                      cloudParsed.guardadoEnMs
+                    )}`;
+
+                  restablecerConfirmacionConflicto();
+                  document
+                    .getElementById("modal-cloud-conflict")
+                    .classList.add("open");
+                }
+              }
+            } else if (!localSaved && cloudParsed) {
+              aplicarEstadoDesdeNube(cloudParsed);
+              mostrarToast("Partida cargada desde la nube", "success");
+              registrarRankingPendienteSiAplica();
+            } else if (localSaved && !cloudParsed) {
+              state = localSaved;
+              await guardarEnNube({ forzar: true });
+              registrarRankingPendienteSiAplica();
+            } else {
+              registrarRankingPendienteSiAplica();
             }
           } catch (_) {
-            // Conserva el manifiesto data: estático si el entorno restringe Blob/Canvas
+            mostrarToast(
+              "No se pudo sincronizar la cuenta con la nube",
+              "warn"
+            );
+            actualizarUICuenta();
+          }
+        }
+
+        function aplicarEstadoDesdeNube(cloudParsed) {
+          state = cloudParsed;
+          guardarEstado({ preservarFecha: true });
+          sincronizarCamaraDesdeEstado();
+          recalcularObjetivoEscala(true);
+          actualizarBotonesInicio();
+          actualizarHUD(true);
+          const overlayOpen = !document
+            .getElementById("title-overlay")
+            .classList.contains("hidden");
+          if (!overlayOpen && state.victoriaAlcanzada && !state.modoLibre) {
+            abrirPantallaVictoria();
+          }
+        }
+
+        async function resolverConflictoNube(eleccion) {
+          document
+            .getElementById("modal-cloud-conflict")
+            .classList.remove("open");
+          const cloudParsed = conflictoNubePendiente;
+          const localParsed = conflictoLocalPendiente;
+          conflictoNubePendiente = null;
+          conflictoLocalPendiente = null;
+          conflictoNubeActivo = false;
+          eleccionConflictoPendiente = null;
+
+          if (eleccion === "nube" && cloudParsed) {
+            aplicarEstadoDesdeNube(cloudParsed);
+            mostrarToast("Se cargó la partida de la nube", "success");
+          } else {
+            if (localParsed) {
+              state = localParsed;
+              guardarEstado({ preservarFecha: true });
+              sincronizarCamaraDesdeEstado();
+              recalcularObjetivoEscala(true);
+              actualizarBotonesInicio();
+              actualizarHUD(true);
+            }
+            await guardarEnNube({ forzar: true });
+            mostrarToast("Se conservó tu partida local", "success");
+          }
+          registrarRankingPendienteSiAplica();
+        }
+
+        async function guardarApodoInicial() {
+          if (!usuarioActual || !fbDb || !fbSdk) return;
+          const input = document.getElementById("input-nickname");
+          const errEl = document.getElementById("nickname-error");
+          const check = validarApodo(input.value);
+          if (!check.ok) {
+            errEl.textContent = check.error;
+            return;
+          }
+
+          errEl.textContent = "";
+          const localSaved = cargarEstado();
+          const partidaJson = localSaved ? JSON.stringify(localSaved) : null;
+
+          try {
+            const ref = fbSdk.doc(fbDb, "users", usuarioActual.uid);
+            await fbSdk.setDoc(ref, {
+              apodo: check.apodo,
+              fechaCreacion: fbSdk.serverTimestamp(),
+              mejorTiempoSeg: null,
+              partida: partidaJson,
+            });
+            perfilNube = { apodo: check.apodo, mejorTiempoSeg: null };
+            if (partidaJson) ultimaPartidaNubeJson = partidaJson;
+            document.getElementById("modal-nickname").classList.remove("open");
+            actualizarUICuenta();
+            mostrarToast(`¡Bienvenido, ${check.apodo}!`, "success");
+            registrarRankingPendienteSiAplica();
+          } catch (_) {
+            errEl.textContent =
+              "Error al guardar en la nube. Verifica conexión y reglas.";
+          }
+        }
+
+        async function iniciarSesionGoogle() {
+          if (!firebaseEstaConfigurado()) {
+            mostrarToast(
+              "Configura tus datos en firebaseConfig para usar Google",
+              "warn"
+            );
+            return;
+          }
+          if (!navigator.onLine) {
+            mostrarToast(
+              "Sin conexión para iniciar sesión con Google",
+              "warn"
+            );
+            return;
+          }
+          const ok = await asegurarFirebase();
+          if (!ok || !fbAuth || !fbSdk) {
+            mostrarToast("No se pudo cargar el SDK de Firebase", "error");
+            return;
+          }
+          try {
+            const provider = new fbSdk.GoogleAuthProvider();
+            await fbSdk.signInWithPopup(fbAuth, provider);
+          } catch (err) {
+            if (err && err.code === "auth/popup-closed-by-user") return;
+            mostrarToast("No se pudo completar el acceso con Google", "error");
+          }
+        }
+
+        async function cerrarSesionGoogle(opts = {}) {
+          if (!fbAuth || !fbSdk) return;
+          try {
+            await fbSdk.signOut(fbAuth);
+            if (!opts.silencioso) {
+              mostrarToast("Sesión cerrada", "success");
+            }
+          } catch (_) {
+            // Ignora error de cierre silencioso
+          }
+        }
+
+        async function guardarEnNube(opts = {}) {
+          if (
+            !usuarioActual ||
+            !perfilNube ||
+            !perfilNube.apodo ||
+            conflictoNubeActivo ||
+            !fbDb ||
+            !fbSdk ||
+            !state
+          ) {
+            return;
+          }
+          if (!state.guardadoEnMs) {
+            state.guardadoEnMs = Date.now();
+          }
+          const jsonStr = JSON.stringify(state);
+          if (!opts.forzar && jsonStr === ultimaPartidaNubeJson) {
+            return;
+          }
+          if (!navigator.onLine) {
+            actualizarIndicadorNube("pendiente");
+            return;
+          }
+          actualizarIndicadorNube("guardando");
+          try {
+            const ref = fbSdk.doc(fbDb, "users", usuarioActual.uid);
+            await fbSdk.updateDoc(ref, { partida: jsonStr });
+            ultimaPartidaNubeJson = jsonStr;
+            actualizarIndicadorNube("ok");
+          } catch (err) {
+            if (err && err.code === "not-found") {
+              try {
+                const ref = fbSdk.doc(fbDb, "users", usuarioActual.uid);
+                await fbSdk.setDoc(
+                  ref,
+                  {
+                    apodo: perfilNube.apodo,
+                    fechaCreacion: fbSdk.serverTimestamp(),
+                    mejorTiempoSeg: perfilNube.mejorTiempoSeg ?? null,
+                    partida: jsonStr,
+                  },
+                  { merge: true }
+                );
+                ultimaPartidaNubeJson = jsonStr;
+                actualizarIndicadorNube("ok");
+                return;
+              } catch (_) {}
+            }
+            actualizarIndicadorNube("error");
+          }
+        }
+
+        async function registrarVictoriaEnNube(tiempoSeg) {
+          if (!usuarioActual || !perfilNube || !perfilNube.apodo) return;
+
+          if (fbDb && fbSdk && navigator.onLine) {
+            try {
+              const userRef = fbSdk.doc(fbDb, "users", usuarioActual.uid);
+              const nuevoMejor =
+                perfilNube.mejorTiempoSeg === null ||
+                tiempoSeg < perfilNube.mejorTiempoSeg
+                  ? tiempoSeg
+                  : perfilNube.mejorTiempoSeg;
+              await fbSdk.updateDoc(userRef, {
+                mejorTiempoSeg: nuevoMejor,
+                partida: JSON.stringify(state),
+              });
+              perfilNube.mejorTiempoSeg = nuevoMejor;
+              ultimaPartidaNubeJson = JSON.stringify(state);
+            } catch (_) {
+              // Ignora si falla actualización de perfil sin conexión
+            }
+          }
+
+          if (tiempoSeg <= CONFIG.tiempoMinimoSeg) {
+            mostrarToast(
+              `El ranking exige más de ${CONFIG.tiempoMinimoSeg} s simulados`,
+              "warn"
+            );
+            return;
+          }
+
+          state.rankingPendiente = {
+            tiempoSeg,
+            colonos: CONFIG.metaFinal,
+            uid: usuarioActual.uid,
+          };
+          guardarEstado();
+
+          if (!navigator.onLine) {
+            mostrarToast(
+              "Sin conexión: resultado pendiente para enviar al Salón de la fama",
+              "warn"
+            );
+            return;
+          }
+
+          await registrarRankingPendienteSiAplica({ mostrarAvisoExito: true });
+        }
+
+        async function registrarRankingPendienteSiAplica(opts = {}) {
+          if (
+            !state ||
+            !state.rankingPendiente ||
+            !usuarioActual ||
+            !perfilNube ||
+            !perfilNube.apodo ||
+            !fbDb ||
+            !fbSdk ||
+            !navigator.onLine
+          ) {
+            return;
+          }
+          if (
+            state.rankingPendiente.uid &&
+            state.rankingPendiente.uid !== usuarioActual.uid
+          ) {
+            return;
+          }
+          if (state.rankingPendiente.tiempoSeg <= CONFIG.tiempoMinimoSeg) {
+            state.rankingPendiente = null;
+            guardarEstado();
+            return;
+          }
+
+          try {
+            const rankRef = fbSdk.doc(fbDb, "ranking", usuarioActual.uid);
+            const existente = await fbSdk.getDoc(rankRef);
+            if (existente.exists()) {
+              state.rankingPendiente = null;
+              guardarEstado();
+              return;
+            }
+
+            await fbSdk.setDoc(rankRef, {
+              apodo: perfilNube.apodo,
+              tiempoSeg: state.rankingPendiente.tiempoSeg,
+              colonos: CONFIG.metaFinal,
+              fecha: fbSdk.serverTimestamp(),
+            });
+            state.rankingPendiente = null;
+            guardarEstado();
+            if (opts.mostrarAvisoExito !== false) {
+              mostrarToast(
+                "Resultado publicado en el Salón de la fama",
+                "success"
+              );
+            }
+          } catch (err) {
+            if (err && err.code === "permission-denied") {
+              state.rankingPendiente = null;
+              guardarEstado();
+              mostrarToast(
+                "No se pudo publicar en el ranking (reglas de validación)",
+                "warn"
+              );
+            } else {
+              mostrarToast(
+                "Sin conexión: resultado guardado pendiente de envío",
+                "warn"
+              );
+            }
+          }
+        }
+
+        async function abrirSalonDeLaFama() {
+          const modal = document.getElementById("modal-ranking");
+          const sub = document.getElementById("ranking-subtitle");
+          const list = document.getElementById("ranking-list");
+          const pendingEl = document.getElementById("ranking-pending-note");
+
+          const esRapidos = CONFIG.rankingCriterio === "rapidos";
+          sub.textContent = esRapidos
+            ? `Los ${CONFIG.rankingTamano} más rápidos`
+            : `Últimos ${CONFIG.rankingTamano} registros`;
+
+          if (state && state.rankingPendiente) {
+            pendingEl.textContent = `Resultado pendiente de envío (${formatearTiempoJuego(
+              state.rankingPendiente.tiempoSeg
+            )}). Se enviará cuando haya conexión con sesión iniciada.`;
+            pendingEl.style.display = "block";
+          } else {
+            pendingEl.style.display = "none";
+            pendingEl.textContent = "";
+          }
+
+          list.textContent = "";
+          const loadingDiv = document.createElement("div");
+          loadingDiv.className = "ranking-empty";
+          loadingDiv.textContent = "Cargando registros...";
+          list.appendChild(loadingDiv);
+          modal.classList.add("open");
+
+          if (!firebaseEstaConfigurado()) {
+            list.textContent = "";
+            const msg = document.createElement("div");
+            msg.className = "ranking-empty";
+            msg.textContent =
+              "Configura firebaseConfig para consultar el Salón de la fama en la nube.";
+            list.appendChild(msg);
+            return;
+          }
+
+          if (!navigator.onLine) {
+            list.textContent = "";
+            const msg = document.createElement("div");
+            msg.className = "ranking-empty";
+            msg.textContent =
+              "Sin conexión a internet. Conéctate para ver el Salón de la fama.";
+            list.appendChild(msg);
+            return;
+          }
+
+          const ok = await asegurarFirebase();
+          if (!ok || !fbDb || !fbSdk) {
+            list.textContent = "";
+            const msg = document.createElement("div");
+            msg.className = "ranking-empty";
+            msg.textContent = "No se pudo conectar con Firestore.";
+            list.appendChild(msg);
+            return;
+          }
+
+          await registrarRankingPendienteSiAplica();
+          if (state && !state.rankingPendiente) {
+            pendingEl.style.display = "none";
+          }
+
+          try {
+            const q = esRapidos
+              ? fbSdk.query(
+                  fbSdk.collection(fbDb, "ranking"),
+                  fbSdk.orderBy("tiempoSeg", "asc"),
+                  fbSdk.limit(CONFIG.rankingTamano)
+                )
+              : fbSdk.query(
+                  fbSdk.collection(fbDb, "ranking"),
+                  fbSdk.orderBy("fecha", "desc"),
+                  fbSdk.limit(CONFIG.rankingTamano)
+                );
+            const snap = await fbSdk.getDocs(q);
+            list.textContent = "";
+
+            if (snap.empty) {
+              const emptyDiv = document.createElement("div");
+              emptyDiv.className = "ranking-empty";
+              emptyDiv.textContent =
+                "Aún no hay colonias consolidadas en el Salón de la fama.";
+              list.appendChild(emptyDiv);
+              return;
+            }
+
+            let idx = 1;
+            snap.forEach((docSnap) => {
+              const d = docSnap.data() || {};
+              const row = document.createElement("div");
+              row.className =
+                usuarioActual && docSnap.id === usuarioActual.uid
+                  ? "ranking-row is-me"
+                  : "ranking-row";
+
+              const left = document.createElement("div");
+              left.className = "ranking-left";
+
+              const pos = document.createElement("span");
+              pos.className = "ranking-pos tabular";
+              pos.textContent = `#${idx}`;
+
+              const apodoSpan = document.createElement("span");
+              apodoSpan.className = "ranking-apodo";
+              apodoSpan.textContent = String(d.apodo || "Anónimo");
+
+              left.appendChild(pos);
+              left.appendChild(apodoSpan);
+
+              const right = document.createElement("div");
+              right.className = "ranking-right tabular";
+
+              const timeSpan = document.createElement("span");
+              timeSpan.className = "ranking-time";
+              timeSpan.textContent = formatearTiempoJuego(Number(d.tiempoSeg) || 0);
+
+              const metaSpan = document.createElement("span");
+              metaSpan.className = "ranking-meta";
+              const fechaTxt =
+                d.fecha && typeof d.fecha.toDate === "function"
+                  ? d.fecha.toDate().toLocaleDateString("es-ES")
+                  : "—";
+              metaSpan.textContent = `${Number(d.colonos) || CONFIG.metaFinal} col. · ${fechaTxt}`;
+
+              right.appendChild(timeSpan);
+              right.appendChild(metaSpan);
+
+              row.appendChild(left);
+              row.appendChild(right);
+              list.appendChild(row);
+              idx += 1;
+            });
+          } catch (_) {
+            list.textContent = "";
+            const errDiv = document.createElement("div");
+            errDiv.className = "ranking-empty";
+            errDiv.textContent =
+              "No se pudieron cargar los registros del Salón de la fama.";
+            list.appendChild(errDiv);
+          }
+        }
+
+        async function borrarCuentaDeJuego() {
+          if (!usuarioActual || !fbDb || !fbSdk) return;
+          if (!navigator.onLine) {
+            mostrarToast(
+              "Necesitas conexión para borrar tus datos de la nube",
+              "warn"
+            );
+            return;
+          }
+          const uid = usuarioActual.uid;
+          try {
+            await fbSdk.deleteDoc(fbSdk.doc(fbDb, "ranking", uid));
+            await fbSdk.deleteDoc(fbSdk.doc(fbDb, "users", uid));
+            if (state) {
+              state.rankingPendiente = null;
+              guardarEstado();
+            }
+            ultimaPartidaNubeJson = "";
+            perfilNube = null;
+            await fbSdk.signOut(fbAuth);
+            actualizarUICuenta();
+            mostrarToast("Cuenta de juego eliminada de la nube", "success");
+          } catch (_) {
+            mostrarToast(
+              "No se pudo borrar tu cuenta en la nube. Intenta de nuevo.",
+              "error"
+            );
           }
         }
 
         function iniciarApp() {
-          registrarManifiestoPWA();
+          registrarServiceWorker();
           const metasLista = obtenerMetas()
             .filter((m) => !m.esFinal)
             .map((m) => m.colonos)
@@ -6783,24 +8874,19 @@
           }
 
           const guardado = cargarEstado();
-          const btnContinue = document.getElementById("btn-start-continue");
-          const btnNew = document.getElementById("btn-start-new");
-
-          if (guardado) {
-            state = guardado;
-            btnContinue.style.display = "block";
-            btnNew.className = "btn-secondary";
-            btnNew.textContent = "Nueva partida";
-          } else {
-            state = crearEstadoInicial();
-            btnContinue.style.display = "none";
-          }
+          state = guardado ? guardado : crearEstadoInicial();
+          actualizarBotonesInicio();
+          actualizarUICuenta();
 
           sincronizarCamaraDesdeEstado();
           ajustarCanvas();
           enlazarEventos();
           actualizarHUD(true);
           requestAnimationFrame(tick);
+
+          if (firebaseEstaConfigurado()) {
+            asegurarFirebase();
+          }
         }
 
         iniciarApp();
